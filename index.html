@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Mosaikhäkeln</title>
 <meta name="theme-color" content="#e9eeed">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Cpath fill='%232c3e66' d='M0 0h4v4H0z'/%3E%3Cpath fill='%23f1ebdd' d='M1 0h2v1H1zM0 1h1v2H0zM3 1h1v2H3zM1 3h2v1H1z'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -676,14 +678,15 @@ function dlgMenu() {
   const run = fn => () => { d.close(); fn(); };
   const themes = h('div', { class: 'seg' }, [['auto', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) =>
     h('button', { 'aria-pressed': String(meta.theme === k), onclick: e => { meta.theme = k; applyTheme(); save(null); for (const b of themes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
-  const d = sheet('Menü', h('div', { class: 'menu' },
+  const d = sheet('Menü', h('div', { class: 'menu' }, ...[
     h('div', { class: 'two' }, h('button', { class: 'primary', style: 'text-align:center', onclick: run(dlgNew) }, 'Neues Projekt'), h('button', { class: 'primary', style: 'text-align:center', onclick: run(startImage) }, 'Vorlage aus Bild')),
+    installEvt && h('button', { onclick: run(() => { const e = installEvt; installEvt = null; e.prompt(); }) }, 'App installieren'),
     h('button', { onclick: run(dlgProjects) }, 'Projekte'),
     h('button', { onclick: run(() => dlgBackup(P)) }, 'Sichern und weiterleiten'),
     h('button', { onclick: run(importFile) }, 'Sicherung importieren'),
     h('button', { onclick: run(toggleX) }, meta.showX ? 'X-Symbole ausblenden' : 'X-Symbole einblenden'),
     h('button', { onclick: run(dlgHelp) }, 'Hilfe und Abkürzungen'),
-    h('small', {}, 'Darstellung'), themes, h('small', {}, `Bildschirm anlassen: ${lockState}`)));
+    h('small', {}, 'Darstellung'), themes, h('small', {}, `Bildschirm anlassen: ${lockState}`)].filter(Boolean)));
 }
 function dlgHelp() {
   sheet('Hilfe und Abkürzungen', h('dl', {}, [
@@ -972,6 +975,12 @@ function dlgImage(src, name) {
   keep.addEventListener('change', () => { ratio(); update(); }); thr.addEventListener('input', () => { auto = false; update(); }); for (const i of [inv, mark, clean]) i.addEventListener('input', update);
   if (!small) ratio(); calc();
 }
+
+/* ============ Installation und Offline-Start ============ */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('App installiert.'); });
+if (location.protocol === 'https:' || location.hostname === '127.0.0.1') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* Vorschau ohne Service Worker */ } }
 
 /* ============ Verdrahtung ============ */
 $('name').onclick = dlgProjects; $('more').onclick = dlgMenu;
