@@ -59,11 +59,17 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 #rowNo{font-size:18px;font-weight:700;line-height:1.15;display:block;white-space:nowrap}
 #yarnName{font-size:13px;color:var(--muted);display:block;line-height:1.2}
 #pct{font-size:18px;font-weight:700;min-width:52px;text-align:right;white-space:nowrap}
-#noteBtn{background:none;padding:0 8px;font-size:14px;display:flex;gap:5px;align-items:center}
-#noteBtn.has{background:var(--raised);font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:5px}
+.chips button{padding:0 2px;font-size:13px;min-width:0;white-space:nowrap;overflow:hidden}
+.chips button.has{box-shadow:inset 0 0 0 2px var(--accent);font-weight:600}
+#text .now{font-size:27px;font-weight:700;line-height:1.25}
+#text .rest{font-size:15px;color:var(--muted);line-height:1.4}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pick button{padding:0 4px;font-size:14px}
+.pick button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
 #bar{height:5px;background:var(--raised);border-radius:3px;margin:4px 0 6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
-#text{height:clamp(86px,17dvh,160px);overflow-y:auto;font-size:18px;line-height:1.5;overscroll-behavior:contain;padding:0 4px}
+#text{height:clamp(84px,15dvh,160px);overflow-y:auto;font-size:18px;line-height:1.5;overscroll-behavior:contain;padding:0 4px}
 #text p{margin:0}
 #text .stb{font-weight:700;color:var(--accent)}
 #text .tok{white-space:nowrap}
@@ -79,12 +85,13 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 .tools label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .sw{width:34px;height:22px;border-radius:6px;border:2px solid var(--line)}
 .tools input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-@media(max-width:350px){#noteBtn svg{display:none}#noteBtn{padding:0 4px}#rowNo,#pct{font-size:15px}#pct{min-width:46px}#jump{gap:6px;padding:0}#yarn{width:26px;height:26px}.tools>*{font-size:11px}}
+@media(max-width:350px){.chips button{font-size:12px}#rowNo,#pct{font-size:15px}#pct{min-width:46px}#jump{gap:6px;padding:0}#yarn{width:26px;height:26px}.tools>*{font-size:11px}}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;background:var(--surface);color:var(--ink);border-radius:18px 18px 0 0;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(5,15,18,.55)}
 dialog>h2{margin:0;padding:8px 6px 4px 16px;font-size:18px;display:flex;align-items:center;justify-content:space-between;min-height:52px}
 dialog>div{padding:4px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+[hidden]{display:none!important}
 dialog p{margin:0 0 12px;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .acts button{flex:1 1 130px;min-height:48px}
@@ -120,11 +127,10 @@ h3{font-size:15px;margin:14px 0 6px}
 dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
 @media(min-width:800px),(min-width:560px) and (max-height:500px){
   #app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(310px,46vw,380px)}
-  #noteBtn svg{display:none}
-  #noteBtn{padding:0 5px}#rowNo,#pct{font-size:16px}#jump{gap:6px}#yarn{width:26px;height:26px}.tools>*{font-size:11px}
+  #rowNo,#pct{font-size:16px}#jump{gap:6px}#yarn{width:26px;height:26px}.tools>*{font-size:11px}
   header,#banner{grid-column:1/-1}
   .panel{grid-row:3;border-top:0;border-left:1px solid var(--line)}
-  #text{height:calc(100dvh - 222px)}
+  #text{height:calc(100dvh - 276px)}
   dialog{margin:auto;border-radius:18px}
 }
 </style>
@@ -151,15 +157,24 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
   <section id="track" class="panel">
     <div class="info">
       <button id="jump" aria-label="Zu einer Reihe springen"><i id="yarn"></i><span><span id="rowNo"></span><span id="yarnName"></span></span></button>
-      <button id="noteBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Notiz</button>
       <span id="pct"></span>
     </div>
     <div id="bar"><i></i></div>
+    <div class="chips">
+      <button id="noteBtn">Notiz</button>
+      <button id="cntBtn">Abschnitte</button>
+      <button id="sayBtn">Vorlesen</button>
+      <button id="clkBtn" aria-label="Arbeitszeit starten oder anhalten">Zeit</button>
+    </div>
     <div id="text" tabindex="0" aria-live="polite"></div>
     <div class="nav"><button id="back">Zurück</button><button id="next" class="primary">Weiter</button></div>
   </section>
   <section id="edit" class="panel" hidden>
     <div class="tools">
+      <button id="tool"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>Werkzeug: X</span></button>
+      <button id="ink"><i class="sw" id="inkSw"></i><span>Malt Farbe A</span></button>
+      <button id="sel"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M10 4h4M10 20h4M4 10v4M20 10v4"/></svg>Auswählen</button>
+      <button id="paste"><svg class="i" viewBox="0 0 24 24"><path d="M8 4h8v4H8zM8 6H5v14h14V6h-3M12 11v6M9 14h6"/></svg>Einfügen</button>
       <button id="undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Rückgängig</button>
       <button id="redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg>Wiederholen</button>
       <button id="fix"><svg class="i" viewBox="0 0 24 24"><path d="m4 20 11-11M15 4v3M20 9h-3M18.5 5.5l-2 2M9 4v2M20 15h-2M4 12l8 8"/></svg>Korrigieren</button>
@@ -258,68 +273,254 @@ function convert(want, W, H) {
   return { g, skip, n, total: n.edge + n.first + n.top + n.stack };
 }
 
-/* Wunschbild so anpassen, dass es vollständig häkelbar ist.
-   Regel: In einer Spalte dürfen nie zwei Kästchen übereinander von ihrer Reihenfarbe abweichen.
-   Jede Spalte wird optimal gelöst (kleinste Abweichung), Nachbarspalten ziehen sich an, damit Konturen
-   durchgehen. Dünne Linien zählen mehr: Sie werden eher verdickt als unterbrochen. */
-function makeCraftable(want, W, H) {
-  const N = W * H, out = new Uint8Array(N), wt = new Float32Array(N).fill(1), JOIN = .6;
-  for (let r = 1; r <= H; r++) out[(r - 1) * W] = out[r * W - 1] = rowIsA(r) ? 1 : 0;
-  for (let c = 1; c < W - 1; c++) for (let r = 0; r < H;) {
-    let e = r; while (e + 1 < H && want[(e + 1) * W + c] === want[r * W + c]) e++;
-    const n = e - r + 1, v = n < 3 ? 12 : n === 3 ? 1.3 : 1;
-    if (v > 1) for (let q = r; q <= e; q++) wt[q * W + c] = v;
-    r = e + 1;
-  }
-  /* steile dünne Linien ebenso schützen */
-  for (let r = 0; r < H; r++) for (let c = 1; c < W - 1;) {
-    let e = c; while (e + 1 < W - 1 && want[r * W + e + 1] === want[r * W + c]) e++;
-    if (e - c < 2 && c > 1 && e < W - 2) for (let q = c; q <= e; q++) wt[r * W + q] = 12;
-    c = e + 1;
-  }
-  const from = new Uint8Array(H);
-  const column = (c, right, left) => {
-    let d0 = 0, d1 = Infinity;
-    for (let r = 0; r < H; r++) {
-      const i = r * W + c, nat = r % 2 === 0 ? 1 : 0, w = want[i];
-      let u0 = w === nat ? 0 : wt[i], u1 = w === nat ? wt[i] : 0;
-      if (right && want[i - 1] === w) { if (out[i - 1] === nat) u1 += JOIN; else u0 += JOIN; }
-      if (left && want[i + 1] === w) { if (out[i + 1] === nat) u1 += JOIN; else u0 += JOIN; }
-      from[r] = d1 < d0 ? 1 : 0;
-      const n0 = Math.min(d0, d1) + u0, n1 = r === 0 || r === H - 1 ? Infinity : d0 + u1;
-      d0 = n0; d1 = n1;
-    }
-    for (let r = H - 1, dev = 0; r >= 0; r--) {
-      out[r * W + c] = (r % 2 === 0 ? 1 : 0) ^ dev;
-      dev = dev ? 0 : from[r];
-    }
-  };
-  for (let c = 1; c < W - 1; c++) column(c, c > 1, false);
-  for (let k = 0; k < 2; k++) { for (let c = W - 2; c > 0; c--) column(c, c > 1, c < W - 2); for (let c = 1; c < W - 1; c++) column(c, c > 1, c < W - 2); }
+/* Flächenanteil Dunkel je Kästchen (0 hell, 1 dunkel), mit Nachschärfung feiner Linien */
+function darkness(cells, W, H, thr, inv, sharp) {
+  let s0 = 0, n0 = 0, s1 = 0, n1 = 0;
+  for (const v of cells) if (v < thr) { s0 += v; n0++; } else { s1 += v; n1++; }
+  const lo = n0 ? s0 / n0 : thr - 1, hi = n1 ? s1 / n1 : thr + 1, N = W * H, p = new Float32Array(N), b = new Float32Array(N), out = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const v = cells[i], q = clamp(v < thr ? .5 + .5 * (thr - v) / Math.max(1, thr - lo) : .5 - .5 * (v - thr) / Math.max(1, hi - thr), 0, 1); p[i] = inv ? 1 - q : q; }
+  const mark = evenLines(p, W, H);
+  /* Unschärfe 5x5 (1 2 3 2 1), danach Unterschied verstärken */
+  const K = [1, 2, 3, 2, 1], t = new Float32Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0; for (let k = -2; k < 3; k++) a += K[k + 2] * p[y * W + clamp(x + k, 0, W - 1)]; t[y * W + x] = a / 9; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0; for (let k = -2; k < 3; k++) a += K[k + 2] * t[clamp(y + k, 0, H - 1) * W + x]; b[y * W + x] = a / 9; }
+  for (let i = 0; i < N; i++) { const v = p[i] + sharp * (p[i] - b[i]), m = mark[0][i] || mark[1][i]; out[i] = m ? .5 + (v - .5) * 2.5 : v; }
   return out;
 }
-/* Einzelne Zacken und Kerben an Konturen entfernen */
-function smoothEdges(want, W, H) {
-  const out = want.slice();
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const i = y * W + x, v = want[i];
-    const u = want[i + W] === v, d = want[i - W] === v, l = want[i + 1] === v, r = want[i - 1] === v;
-    if (u + d + l + r !== 1) continue;
-    /* nur, wenn die Zacke auf einer geraden Kante sitzt, Linienenden bleiben */
-    const a = u || d ? (u ? i + W : i - W) : (l ? i + 1 : i - 1), s = u || d ? 1 : W;
-    if (want[a - s] === v && want[a + s] === v) out[i] = 1 - v;
+/* Lange gerade Linien (Rahmen) bekommen über ihre ganze Länge denselben Wert, sonst springen sie */
+function evenLines(p, W, H) {
+  const mark = [new Uint8Array(W * H), new Uint8Array(W * H)]; let dir = 0;
+  const o = p.slice();
+  /* Linie = hebt sich von beiden Seiten ab. Nur dort werden kleine Lücken geschlossen. */
+  const isLine = (at, n, a, x, mean) => {
+    const side = d => { const k = a + d; if (k < 0 || k >= n) return null; let s = 0; for (let q = x.b; q <= x.last; q++) s += o[at(k, q)]; return s / (x.last - x.b + 1) - mean; };
+    const up = [side(2), side(3)].filter(v => v !== null), dn = [side(-2), side(-3)].filter(v => v !== null);
+    if (!up.length || !dn.length) return false;
+    return Math.max(...up) > .3 && Math.max(...dn) > .3 || Math.min(...up) < -.3 && Math.min(...dn) < -.3;
+  };
+  const long = [new Uint8Array(W * H), new Uint8Array(W * H)]; let scan = true;
+  const runs = (n, m, at, min) => {
+    for (let a = 0; a < n; a++) {
+      const found = [];
+      for (let b = 0; b < m;) {
+        let e = b, sum = 0, k = 0, miss = 0, last = b;
+        while (e < m && miss < 3) {
+          const v = p[at(a, e)];
+          if (!k || Math.abs(v - sum / k) < .22) { sum += v; k++; last = e; miss = 0; } else miss++;
+          e++;
+        }
+        const mean = sum / k;
+        /* erster Durchgang: lange Linien beider Richtungen merken, damit sie sich nicht gegenseitig durchschneiden */
+        if (scan) { if (k >= m * .3 && isLine(at, n, a, { b, last }, mean)) for (let q = b; q <= last; q++) if (Math.abs(o[at(a, q)] - mean) < .3) long[dir][at(a, q)] = Math.round(k / m * 100); }
+        else if (k >= min && mean > .04 && mean < .96 || k >= min && isLine(at, n, a, { b, last }, mean)) found.push({ b, last, k, mean });
+        b = last + 1;
+      }
+      /* Teilstücke derselben Linie bekommen einen gemeinsamen Wert */
+      found.sort((x, y) => y.k - x.k);
+      while (found.length) {
+        const g = [found.shift()];
+        for (let q = 0; q < found.length;) if (Math.abs(found[q].mean - g[0].mean) < .3) g.push(...found.splice(q, 1)); else q++;
+        const mean = g.reduce((s, x) => s + x.mean * x.k, 0) / g.reduce((s, x) => s + x.k, 0);
+        /* kurze Unterbrechung zwischen zwei Stücken derselben langen Linie überbrücken */
+        g.sort((x, y) => x.b - y.b);
+        for (let q = 1; q < g.length; q++) {
+          const x = g[q - 1], y = g[q];
+          if (y.b - x.last > 5 || x.k + y.k < m * .3 || !isLine(at, n, a, x, x.mean) || !isLine(at, n, a, y, y.mean)) continue;
+          for (let z = x.last + 1; z < y.b; z++) { const i = at(a, z); if (long[1 - dir][i] * 1.3 < (x.k + y.k) / m * 100) { p[i] = mean; mark[dir][i] = mean < .5 ? 1 : 2; } }
+        }
+        for (const x of g) {
+          const fill = x.k >= m * .3 && isLine(at, n, a, x, x.mean);
+          for (let q = x.b; q <= x.last; q++) { const i = at(a, q); if (fill && long[1 - dir][i] * 1.3 < x.k / m * 100 || Math.abs(p[i] - x.mean) < .3) { p[i] = mean; if (x.k >= m * .3) mark[dir][i] = mean < .5 ? 1 : 2; } }
+        }
+      }
+    }
+  };
+  const both = () => { dir = 0; runs(W, H, (c, r) => r * W + c, Math.max(12, H >> 4)); dir = 1; runs(H, W, (r, c) => r * W + c, Math.max(12, W >> 4)); };
+  both(); scan = false; both();
+  /* Ecken schließen, an denen sich zwei solche Linien treffen */
+  const fill = [];
+  for (let r = 1; r < H - 1; r++) for (let c = 1; c < W - 1; c++) {
+    const i = r * W + c;
+    for (const v of [i - W, i + W]) for (const h of [i - 1, i + 1]) {
+      const a = mark[0][v], b = mark[1][h];
+      if (a && a === b && (a === 1 ? p[i] > Math.max(p[v], p[h]) : p[i] < Math.min(p[v], p[h]))) fill.push(i, (p[v] + p[h]) / 2);
+    }
   }
+  for (let k = 0; k < fill.length; k += 2) { p[fill[k]] = fill[k + 1]; mark[0][fill[k]] = 1; }
+  return mark;
+}
+/* Häkelbares Muster mit kleinster Abweichung zum Bild.
+   dev = Kästchen zeigt nicht seine Reihenfarbe; nie zwei dev übereinander, keine am Rand.
+   Gelöst wird abwechselnd für ganze Spalten und für Streifen aus zwei Reihen. */
+function solve(p, W, H, join, rounds) {
+  const N = W * H, dev = new Uint8Array(N), nat = r => r % 2 === 0 ? 1 : 0, u = new Float32Array(N);
+  /* u > 0: Abweichen lohnt nicht */
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const q = p[r * W + c] * 2 - 1; u[r * W + c] = nat(r) ? q : -q; }
+  const lh = new Float32Array(N), lv = new Float32Array(N);
+  for (let i = 0; i < N; i++) { if (i % W < W - 1) { const d = p[i] - p[i + 1]; lh[i] = join * Math.exp(-6 * d * d); } if (i + W < N) { const d = p[i] - p[i + W]; lv[i] = join * .5 * Math.exp(-6 * d * d); } }
+  const bd = new Uint8Array(H), bn = new Uint8Array(H);
+  let J = 1;
+  const col = c => {
+    let d0 = 0, d1 = 0;
+    for (let r = 0; r < H; r++) {
+      const i = r * W + c;
+      let e0 = 0, e1 = u[i];
+      if (J && c > 1) { if (dev[i - 1]) e0 += lh[i - 1]; else e1 += lh[i - 1]; }
+      if (J && c < W - 2) { if (dev[i + 1]) e0 += lh[i]; else e1 += lh[i]; }
+      if (r === 0 || r === H - 1) e1 = 1e9;
+      if (r === 0) { d0 = e0; d1 = e1; continue; }
+      const l = lv[i - W], a = d0 + l, b = d1; /* ungleiche Reihenfarben: genau ein dev = gleiche Farbe */
+      bn[r] = b < a ? 1 : 0; d1 = d0 + e1; d0 = Math.min(a, b) + e0;
+    }
+    let s = d1 < d0 ? 1 : 0;
+    for (let r = H - 1; r >= 0; r--) { dev[r * W + c] = s; s = s ? 0 : r ? bn[r] : 0; }
+  };
+  /* Streifen aus drei Reihen: 5 Zustände (Bit je abweichender Reihe), so kippen ganze Linien auf einmal */
+  const B = new Uint8Array(W * 5), X = 1e9;
+  const strip = r => {
+    const below = r > 0, above = r + 3 < H, r1 = r === 0, r3 = r + 3 === H;
+    let a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0; /* nichts | unten | mitte | oben | unten und oben */
+    for (let c = 1, i = r * W + 1; c < W - 1; c++, i++) {
+      const j = i + W, k = j + W, db = below ? dev[i - W] : 0, da = above ? dev[k + W] : 0;
+      const lo = below && !db ? lv[i - W] : 0, hi = above && !da ? lv[k] : 0, x = db || r1 ? X : u[i], z = da || r3 ? X : u[k];
+      let e0 = lo + lv[i] + lv[j] + hi, e1 = x + lv[j] + hi, e2 = u[j] + lo + hi, e3 = z + lo + lv[i], e4 = x + z;
+      if (c > 1) {
+        const p = lh[i - 1], q = lh[j - 1], t = lh[k - 1], o = c * 5; let m, w, v;
+        m = a0; w = 0; v = a1 + p; if (v < m) { m = v; w = 1; } v = a2 + q; if (v < m) { m = v; w = 2; } v = a3 + t; if (v < m) { m = v; w = 3; } v = a4 + p + t; if (v < m) { m = v; w = 4; } e0 += m; B[o] = w;
+        m = a1; w = 1; v = a0 + p; if (v < m) { m = v; w = 0; } v = a2 + p + q; if (v < m) { m = v; w = 2; } v = a3 + p + t; if (v < m) { m = v; w = 3; } v = a4 + t; if (v < m) { m = v; w = 4; } e1 += m; B[o + 1] = w;
+        m = a2; w = 2; v = a0 + q; if (v < m) { m = v; w = 0; } v = a1 + p + q; if (v < m) { m = v; w = 1; } v = a3 + q + t; if (v < m) { m = v; w = 3; } v = a4 + p + q + t; if (v < m) { m = v; w = 4; } e2 += m; B[o + 2] = w;
+        m = a3; w = 3; v = a0 + t; if (v < m) { m = v; w = 0; } v = a1 + p + t; if (v < m) { m = v; w = 1; } v = a2 + q + t; if (v < m) { m = v; w = 2; } v = a4 + p; if (v < m) { m = v; w = 4; } e3 += m; B[o + 3] = w;
+        m = a4; w = 4; v = a0 + p + t; if (v < m) { m = v; w = 0; } v = a1 + t; if (v < m) { m = v; w = 1; } v = a2 + p + q + t; if (v < m) { m = v; w = 2; } v = a3 + p; if (v < m) { m = v; w = 3; } e4 += m; B[o + 4] = w;
+      }
+      a0 = e0; a1 = e1; a2 = e2; a3 = e3; a4 = e4;
+    }
+    let s = 0, m = a0; if (a1 < m) { m = a1; s = 1; } if (a2 < m) { m = a2; s = 2; } if (a3 < m) { m = a3; s = 3; } if (a4 < m) s = 4;
+    for (let c = W - 2, i = r * W + c; c > 0; c--, i--) { dev[i] = s === 1 || s === 4 ? 1 : 0; dev[i + W] = s === 2 ? 1 : 0; dev[i + 2 * W] = s > 2 ? 1 : 0; s = B[c * 5 + s]; }
+  };
+  J = 0; for (let c = 1; c < W - 1; c++) col(c); J = 1;
+  for (let k = 0; k < rounds; k++) {
+    for (let r = 0; r + 2 < H; r++) strip(r);
+    for (let c = 1; c < W - 1; c++) col(c);
+  }
+  const out = new Uint8Array(N);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) out[r * W + c] = nat(r) ^ dev[r * W + c];
   return out;
 }
 const SPOTS = [0, 5, 12, 30, 80, 200], SPOTNAME = ['aus', 'sehr klein', 'klein', 'mittel', 'groß', 'sehr groß'];
-/* Bild säubern und häkelbar machen. diff: gegenüber raw geänderte Kästchen ohne Randmaschen */
-function refine(raw, W, H, spots, smooth, fix) {
-  let w = raw;
-  if (spots) w = despeckle(w.slice(), W, H, SPOTS[spots]);
-  if (smooth) w = smoothEdges(w, W, H);
-  if (!fix) return { ...convert(w, W, H), diff: 0 };
-  let o = makeCraftable(w, W, H);
-  if (spots) { const t = despeckle(o.slice(), W, H, SPOTS[spots]); o = makeCraftable(t, W, H); }
+/* Helligkeiten in ein vollständig häkelbares Muster umrechnen. o: 1 = Farbe A */
+function craft({ cells, W, H, thr, inv, spots, smooth }) {
+  const p = darkness(cells, W, H, thr, inv, 1.5), join = smooth ? .55 : .3;
+  let o = solve(p, W, H, join, W * H > 4e5 ? 1 : 2);
+  if (spots) {
+    const t = despeckle(o.slice(), W, H, SPOTS[spots]);
+    for (let i = 0; i < t.length; i++) p[i] = t[i] !== o[i] ? (t[i] ? 4 : -3) : o[i] ? Math.max(p[i], .7) : Math.min(p[i], .3);
+    o = solve(p, W, H, join, 1);
+  }
+  return o;
+}
+/* Rechnen im Hintergrund, damit die Regler nicht haken. Ohne Worker (Vorschau) direkt. */
+function crafter() {
+  let w = null, url = '', busy = false, next = null, closed = false;
+  const start = (job, done) => {
+    busy = true;
+    const end = o => { busy = false; if (closed) return; const n = next; next = null; done(o, !n); if (n) start(...n); };
+    const direct = () => setTimeout(() => { if (!closed) end(craft(job)); }, 30);
+    if (w === false) return direct();
+    try {
+      if (!w) {
+        url = URL.createObjectURL(new Blob([`const clamp=${clamp};const SPOTS=${JSON.stringify(SPOTS)};${[darkness, evenLines, solve, despeckle, craft].join('\n')}\nonmessage=e=>postMessage(craft(e.data));`], { type: 'text/javascript' }));
+        w = new Worker(url);
+      }
+      w.onmessage = e => end(e.data); w.onerror = e => { e.preventDefault(); w = false; direct(); }; w.postMessage(job);
+    } catch (e) { w = false; direct(); }
+  };
+  return {
+    /* done(Muster, istAktuell); während der Rechnung wartet nur der neueste Auftrag */
+    run(job, done) { if (busy) next = [job, done]; else start(job, done); },
+    stop() { closed = true; if (w) w.terminate(); if (url) URL.revokeObjectURL(url); }
+  };
+}
+/* ---- Gezeichneter Rahmen: maschengenau, symmetrisch und immer häkelbar ----
+   Zeilenindex 0 = Reihe 1. Helle Flächen beginnen und enden auf ungeradem Index (Farbe B), dunkle auf geradem. */
+/* Stern mit Radius R (gerade) um (0,0) als Liste heller Kästchen [dx, dy].
+   Senkrechte Stücke enden immer auf geradem dy, dadurch ist jeder Stern häkelbar. */
+function star(R, rays) {
+  const s = new Set(), even = v => 2 * Math.round(v / 2), add = (x, y) => { for (const a of [x, -x]) for (const b of [y, -y]) s.add(a + '_' + b); };
+  for (let x = 0; x <= R; x++) { const top = x ? even(R * Math.max(0, 1 - x / (.42 * R)) ** 3) : R; for (let y = 0; y <= top; y++) add(x, y); }
+  /* schräge Strahlen als durchgehende Treppe */
+  if (rays) for (let y = 2, m = Math.max(4, even(R * .58)); y <= m; y += 2) { add(y - 1, y); add(y, y); if (y < m) { add(y + 1, y); add(y + 1, y + 1); } }
+  return [...s].map(v => v.split('_').map(Number));
+}
+/* Herz oder Blume mit Radius R, dy nach oben */
+function motif(kind, R) {
+  const out = [], hole = Math.max(1.2, R * .2);
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+    let on;
+    if (kind === 'hearts') { const a = x / R * 1.22, b = y / R * 1.16 + .12; on = (a * a + b * b - 1) ** 3 - a * a * b * b * b <= 0; }
+    else { const d = Math.hypot(x, y), w = Math.atan2(y, x); on = d > hole && d <= R * (.68 + .36 * Math.cos(6 * w + Math.PI)) && d <= R + .3; }
+    if (on) out.push([x, y]);
+  }
+  return out;
+}
+/* Maße: k = Abstand vom Rand. 1-3 hell, 4-6 dunkel, 7 hell, Sternenband, helle Linie, dunkle Kante */
+function frameSize(kind, W) {
+  if (kind === 'none') return { K: 0 };
+  let B = 3;
+  if (kind !== 'lines') { B = Math.max(11, Math.round(W * .088)); while (B % 4 !== 3) B++; }
+  const T = 8 + B;
+  return { K: T + 4, T, B, mid: 8 + (B - 1) / 2 };
+}
+/* -1 = Motiv, 1 = dunkel (Farbe A), 0 = hell (Farbe B) */
+function makeFrame(kind, W, H) {
+  const { K, T, B, mid } = frameSize(kind, W), f = new Int8Array(W * H).fill(-1);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const k = Math.min(r, c, H - 1 - r, W - 1 - c); if (k < K) f[r * W + c] = k >= 1 && k <= 3 || k === 7 || k >= T && k <= T + 2 ? 0 : 1; }
+  if (kind === 'lines') return f;
+  const even = v => 2 * Math.round(v / 2), half = (B - 1) / 2, big = even(half - 1.6), med = even(big * .7), tiny = Math.max(2, even(big * .3));
+  const dot = (r, c) => { const k = Math.min(r, c, H - 1 - r, W - 1 - c); if (k >= 8 && k < T) f[r * W + c] = 0; };
+  const put = (r, c, R, main) => { for (const [x, y] of kind === 'stars' || !main ? star(Math.max(2, R), main && R >= 6) : motif(kind, R)) dot(r + y, c + x); };
+  /* eine Seite: große Motive gleichmäßig, dazwischen mittlere, dazwischen kleine Paare; von der Mitte aus gespiegelt */
+  const side = (len, odd, draw) => {
+    const L = len - 1 - 2 * mid, n = Math.max(2, 2 * Math.round(L / (B * 2.9) / 2)), fixp = v => odd ? 2 * Math.round((v - 1) / 2) + 1 : Math.round(v);
+    const at = new Map(); const add = (u, R, rays, o) => { const a = fixp(mid + u * L); for (const b of [a, len - 1 - a]) for (const s of o ? [o, -o] : [0]) at.set(b + '_' + s, [b, s, R, rays]); };
+    /* nur die halbe Seite, die andere entsteht durch Spiegeln */
+    for (let i = 0; i <= n / 2; i++) add(i / n, big, true, 0);
+    for (let i = 0; i < n / 2; i++) { add((i + .5) / n, med, true, 0); for (const q of [.26, .74]) add((i + q) / n, tiny, false, even(half * .58)); }
+    for (const v of at.values()) draw(...v);
+  };
+  if (kind === 'zigzag') {
+    /* Zackenband, spiegelgleich zur Mitte; an den Ecken sitzt ein Stern */
+    const A = even(half - 2.5), line = (len, draw) => {
+      const from = mid + big + 2, to = len - 1 - from, L = to - from, m = Math.max(1, 2 * Math.round(L / (4 * A) / 2 - .5) + 1), y = v => { const u = (v - from) / L * m, q = u - Math.floor(u); return A * (1 - 4 * Math.abs(q - .5)); };
+      for (let v = from; v <= (len - 1) / 2; v++) { const p = y(v), q = y(Math.min(v + 1, (len - 1) / 2)), lo = Math.round(Math.min(p, q)), hi = Math.round(Math.max(p, q)) + 1; for (let s = lo; s <= hi; s++) { draw(v, s); draw(len - 1 - v, s); } }
+    };
+    line(W, (c, s) => { dot(mid - s, c); dot(H - 1 - mid + s, c); }); line(H, (r, s) => { dot(r, mid - s); dot(r, W - 1 - mid + s); });
+    for (const r of [mid, H - 1 - mid]) for (const c of [mid, W - 1 - mid]) put(r, c, big, false), put(r, c, med, true);
+  } else {
+    side(W, false, (c, s, R, y) => { put(mid + s, c, R, y); put(H - 1 - mid + s, c, R, y); });
+    side(H, true, (r, s, R, y) => { put(r, mid + s, R, y); put(r, W - 1 - mid + s, R, y); });
+  }
+  /* helle Stücke senkrecht auf Reihen der Farbe B enden lassen (ungerader Index) */
+  for (let c = 1; c < W - 1; c++) for (let r = 1; r < H - 1; r++) {
+    const i = r * W + c; if (f[i] !== 0 || r % 2) continue;
+    if (f[i - W] === 1) f[i - W] = 0; if (f[i + W] === 1) f[i + W] = 0;
+  }
+  return f;
+}
+/* Gerahmtes Bild erkennen und nur das Innere nehmen */
+function innerCrop(src, base) {
+  const { w, gray } = src, thr = autoThreshold(cropPixels(src, base)), c = { l: 0, r: 0, t: 0, b: 0 };
+  const light = (v, k) => { const len = v ? base.h : base.w, a = Math.round(len * .2), st = Math.max(1, len >> 8); let n = 0, s = 0; for (let q = a; q < len - a; q += st, n++) if (gray[v ? (base.y + q) * w + k : k * w + base.x + q] > thr) s++; return s / n; };
+  const find = (v, rev) => {
+    const size = v ? base.w : base.h, o = v ? base.x : base.y, at = d => light(v, rev ? o + size - 1 - d : o + d), g = Math.max(3, Math.round(size * .012)); let hit = 0;
+    for (let d = Math.round(size * .04); d < size * .22; d++) if (at(d) > .8 && (at(d - g) < .4 || at(d - 2 * g) < .4)) { let e = d; while (e < d + 2 * g && at(e + 1) > .8) e++; if (e < d + 2 * g) { hit = e + 1; d = e; } }
+    return hit;
+  };
+  c.l = find(true, false); c.r = find(true, true); c.t = find(false, false); c.b = find(false, true);
+  const v = Object.values(c); if (v.some(x => !x) || Math.max(...v) > 2 * Math.min(...v)) return null;
+  return { x: base.x + c.l, y: base.y + c.t, w: base.w - c.l - c.r, h: base.h - c.t - c.b };
+}
+/* Ergebnis mit Unterschied zum Ausgangsbild (ohne Randmaschen) */
+function asResult(o, raw, W, H) {
   const res = convert(o, W, H), skip = new Uint8Array(W * H); let diff = 0;
   for (let i = 0; i < o.length; i++) if (o[i] !== raw[i] && i % W && i % W !== W - 1) { skip[i] = 1; diff++; }
   return { g: res.g, skip, n: res.n, total: res.total, diff };
@@ -336,10 +537,12 @@ function resized(p, W, H) {
 
 /* ============ Zustand ============ */
 let all = new Map(), P = null, hist = [], redoHist = [], errCount = 0, errMap = null;
-let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track' };
+let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track', count: false, say: false };
 
+/* t: gesamt, cur: laufende Reihe, sum und n: fertig gestoppte Reihen (ms) */
+const newTime = () => ({ t: 0, cur: 0, sum: 0, n: 0 });
 function makeProject(o) {
-  return Object.assign({ id: newId(), name: 'Neues Projekt', W: 40, H: 40, colors: ['#2c3e66', '#f1ebdd'], done: 0, notes: {}, updated: Date.now() }, o,
+  return Object.assign({ id: newId(), name: 'Neues Projekt', W: 40, H: 40, colors: ['#2c3e66', '#f1ebdd'], done: 0, seg: 0, notes: {}, gauge: null, time: newTime(), updated: Date.now() }, o,
     { grid: o.grid || new Uint8Array((o.W || 40) * (o.H || 40)) });
 }
 function example() {
@@ -497,6 +700,23 @@ function render() {
         ctx.strokeStyle = css.mark; ctx.lineWidth = 3; ctx.strokeRect(x - 1, ry - 1, W * s + 2, s + 2);
       }
     }
+    if (track && cur && meta.count) {
+      const q = section(), ry = y + (H - cur) * s;
+      if (q) {
+        ctx.fillStyle = 'rgba(8,14,16,.58)'; ctx.fillRect(x + (W - q.from) * s, ry, q.from * s, s);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.strokeRect(x + (W - q.from - q.n) * s, ry, q.n * s, s);
+        ctx.strokeStyle = '#e5261a'; ctx.lineWidth = 3; ctx.strokeRect(x + (W - q.from - q.n) * s, ry, q.n * s, s);
+      }
+    }
+    if (!track && stroke && stroke.cells) {
+      ctx.fillStyle = P.colors[pen.ink]; const z = Math.max(s, 1.5);
+      for (const i of stroke.cells) ctx.fillRect(x + (W - 1 - i % W) * s, y + (H - 1 - Math.floor(i / W)) * s, z, z);
+      ctx.fillStyle = 'rgba(255,176,0,.45)'; for (const i of stroke.cells) ctx.fillRect(x + (W - 1 - i % W) * s, y + (H - 1 - Math.floor(i / W)) * s, z, z);
+    }
+    if (!track && pen.sel) {
+      const q = pen.sel, a = x + (W - q.c1) * s, b = y + (H - q.r1) * s, w = (q.c1 - q.c0 + 1) * s, e = (q.r1 - q.r0 + 1) * s;
+      ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 4; ctx.strokeRect(a, b, w, e); ctx.strokeStyle = css.mark; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.strokeRect(a, b, w, e); ctx.setLineDash([]);
+    }
     if (flash) {
       ctx.strokeStyle = css.mark; ctx.lineWidth = 4;
       ctx.strokeRect(x + (W - flash.c) * s - 3, y + (H - flash.r) * s - 3, s + 6, s + 6);
@@ -540,7 +760,11 @@ function moveTo(target, instant) {
 }
 const centerOn = (r, c, s, instant) => moveTo({ s, x: (cw - GR) / 2 - (P.W - c + .5) * s, y: (ch - GB) / 2 - (P.H - r + .5) * s }, instant);
 /* Zur aktuellen Reihe, am Reihenanfang (rechts) */
-function toCurrent(instant) { const r = Math.min(P.done + 1, P.H); moveTo({ s: V.s, x: -1e9, y: (ch - GB) / 2 - (P.H - r + .5) * V.s }, instant); }
+function toCurrent(instant) {
+  const q = meta.mode === 'track' && meta.count && section();
+  if (q) { const pw = cw - GR, r = P.done + 1, right = (P.W - q.from) * V.s; return moveTo({ s: V.s, x: pw * .82 - right, y: (ch - GB) / 2 - (P.H - r + .5) * V.s }, instant); }
+  const r = Math.min(P.done + 1, P.H); moveTo({ s: V.s, x: -1e9, y: (ch - GB) / 2 - (P.H - r + .5) * V.s }, instant);
+}
 function zoomAt(f, px = (cw - GR) / 2, py = (ch - GB) / 2, anim) {
   const s = clamp(V.s * f, Math.min(fitScale(), 12), SMAX), k = s / V.s;
   moveTo({ s, x: px - (px - V.x) * k, y: py - (py - V.y) * k }, !anim);
@@ -569,11 +793,18 @@ const local = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX
 cv.addEventListener('pointerdown', e => {
   if (e.button > 0 || ptr.size > 1) return;
   cancelAnimationFrame(tween);
-  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, local(e)); gestStart(ptr.size === 1);
+  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, local(e));
+  if (meta.mode === 'edit' && pen.tool !== 'x' && pen.tool !== 'paste' && pen.tool !== 'fill') {
+    if (ptr.size === 1) { gest = null; const p = local(e); if (p.x <= cw - GR && p.y <= ch - GB) { strokeStart(cellAt(p)); return; } }
+    else if (stroke) { stroke = null; draw(); } /* zweiter Finger: verschieben und zoomen statt malen */
+  }
+  gestStart(ptr.size === 1);
 });
 cv.addEventListener('pointermove', e => {
   if (!ptr.has(e.pointerId)) return;
   ptr.set(e.pointerId, local(e));
+  if (stroke && ptr.size === 1) return strokeMove(cellAt(local(e)));
+  if (!gest) return;
   const a = [...ptr.values()], mx = a.reduce((t, p) => t + p.x, 0) / a.length, my = a.reduce((t, p) => t + p.y, 0) / a.length;
   if (gest.tap) { if (Math.hypot(mx - gest.mx, my - gest.my) < 9) return; gestStart(false); return; }
   const s = gest.n > 1 && gest.d > 10 ? clamp(gest.v.s * Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / gest.d, Math.min(fitScale(), 12), SMAX) : gest.v.s;
@@ -584,7 +815,9 @@ cv.addEventListener('pointermove', e => {
 function up(e) {
   if (!ptr.has(e.pointerId)) return;
   const p = local(e), tap = gest && gest.tap && e.type === 'pointerup';
-  ptr.delete(e.pointerId); gestStart(false);
+  ptr.delete(e.pointerId);
+  if (stroke) { const ok = e.type === 'pointerup'; if (ok) strokeEnd(); else { stroke = null; draw(); } gest = null; return; }
+  gestStart(false);
   if (tap) tapAt(p.x, p.y);
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -596,6 +829,8 @@ function tapAt(px, py) {
   if (i < 0 || j < 0 || i >= P.W || j >= P.H) return;
   const r = P.H - j, c = P.W - i;
   if (meta.mode === 'track') return toast(`Reihe ${r}, Masche ${c}: ${P.grid[(r - 1) * P.W + c - 1] ? 'Stb' : 'fM'}. Zum Ändern auf „Bearbeiten“ wechseln.`);
+  if (pen.tool === 'paste') return pasteAt(r, c);
+  if (pen.tool === 'fill') return floodFill(r, c);
   if (V.s < 13) { toast('Zum Bearbeiten wurde herangezoomt.'); return zoomAt(26 / V.s, px, py, true); }
   toggle(r, c);
 }
@@ -631,6 +866,7 @@ function replaceChart(W, H, grid) {
 function step(from, to, back) {
   const op = from.pop(); if (!op) return;
   if (op.before) { back ? applySnap(op.before, op.after) : applySnap(op.after, op.before); }
+  else if (op.list) for (const i of op.list) P.grid[i] ^= 1;
   else P.grid[op.i] ^= 1;
   to.push(op); changed(op.i); if (op.before) initialView();
 }
@@ -649,13 +885,20 @@ function ui() {
     $('yarn').style.background = fin ? 'none' : P.colors[a ? 0 : 1];
     $('pct').textContent = pct + ' %'; $('bar').firstElementChild.style.width = P.done / H * 100 + '%';
     const note = P.notes[cur];
-    $('noteBtn').classList.toggle('has', !!note); $('noteBtn').firstElementChild.style.display = H > 999 ? 'none' : ''; $('noteBtn').disabled = fin;
-    $('back').disabled = !P.done; $('next').disabled = fin;
+    $('noteBtn').classList.toggle('has', !!note); $('noteBtn').disabled = fin;
+    for (const [id, on] of [['cntBtn', meta.count], ['sayBtn', meta.say], ['clkBtn', clock]]) { $(id).classList.toggle('has', !!on); $(id).setAttribute('aria-pressed', String(!!on)); }
+    showClock();
+    $('back').disabled = !P.done && !(meta.count && P.seg); $('next').disabled = fin;
     const box = $('text'); box.replaceChildren(); box.scrollTop = 0;
     if (fin) box.append(h('p', {}, `Alle ${H} Reihen sind gehäkelt.`));
     else {
       if (note) box.append(h('p', { class: 'note' }, note));
       const runs = rowRuns(P.grid, P.W, cur), p = h('p', { id: 'instr' });
+      if (meta.count) {
+        const q = section(), rest = runs.slice(P.seg + 1, P.seg + 6).map(runText).join(', ');
+        box.append(h('p', { class: 'now' }, runText(runs[P.seg])), h('p', { class: 'rest' }, `Masche ${q.from + 1}${q.n > 1 ? ' bis ' + (q.from + q.n) : ''} von ${P.W}, Abschnitt ${P.seg + 1} von ${runs.length}`), h('p', { class: 'rest' }, rest ? 'Danach: ' + rest + (runs.length > P.seg + 6 ? ' …' : '') : 'Letzter Abschnitt der Reihe'));
+        $('next').textContent = P.seg + 1 < runs.length ? 'Abschnitt fertig' : 'Reihe fertig'; updateTools(); return;
+      }
       const tok = (q, post) => h('span', { class: 'tok' + (q[1] ? ' stb' : '') }, runText(q) + post);
       compress(runs).forEach((gr, n, arr) => {
         const end = n < arr.length - 1 ? ', ' : '';
@@ -666,16 +909,226 @@ function ui() {
       box.append(p, h('p', { class: 'sum' }, `Gesamt: ${sum} Maschen (${sum - stb} fM, ${stb} Stb)`));
     }
   }
+  $('next').textContent = 'Weiter'; updateTools();
   $('undo').disabled = !hist.length; $('redo').disabled = !redoHist.length;
   $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
   ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
 function openProject(p) {
+  flushTime(); clock = 0; p.time = p.time || newTime(); p.seg = p.seg || 0; if (pen.tool === 'paste') pen.tool = 'x'; pen.sel = null; stroke = null;
   P = p; $('toast').className = ''; hist = []; redoHist = []; meta.current = p.id;
   rebuild(); ui(); if (cw) initialView();
 }
-function setMode(m) { if (meta.mode === m) return; meta.mode = m; ui(); draw(); save(null); wake(); }
-function go(done) { P.done = clamp(done, 0, P.H); ui(); toCurrent(); save(P); }
+function setMode(m) { if (meta.mode === m) return; flushTime(); meta.mode = m; stroke = null; pen.sel = null; hush(); ui(); draw(); save(null); wake(); }
+function go(done, seg = 0) { P.done = clamp(done, 0, P.H); P.seg = seg; ui(); toCurrent(); save(P); }
+
+/* ============ Abschnitte zählen ============ */
+/* Aktueller Abschnitt: from = schon gehäkelte Maschen der Reihe, n = Länge */
+function section() {
+  if (P.done >= P.H) return null;
+  const runs = rowRuns(P.grid, P.W, P.done + 1); P.seg = clamp(P.seg || 0, 0, runs.length - 1);
+  let from = 0; for (let i = 0; i < P.seg; i++) from += runs[i][0];
+  return { from, n: runs[P.seg][0], x: runs[P.seg][1], count: runs.length };
+}
+function stepNext() {
+  if (P.done >= P.H) return;
+  const q = meta.count && section();
+  if (q && P.seg + 1 < q.count) { P.seg++; ui(); toCurrent(); save(P); return say(false); }
+  flushTime();
+  if (clock) { P.time.sum += P.time.cur; P.time.n++; } P.time.cur = 0;
+  go(P.done + 1); say(true);
+}
+function stepBack() {
+  if (meta.count && P.seg > 0) { P.seg--; ui(); toCurrent(); save(P); return say(false); }
+  if (!P.done) return;
+  go(P.done - 1, meta.count ? rowRuns(P.grid, P.W, P.done).length - 1 : 0); say(true);
+}
+
+/* ============ Vorlesen ============ */
+const spoken = ([n, x]) => x ? `${n} Stäbchen` : n === 1 ? 'eine feste Masche' : `${n} feste Maschen`;
+function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ohne Sprachausgabe */ } }
+/* Sätze einzeln, weil Chrome lange Texte nach etwa 15 Sekunden abbricht */
+function speechParts(withRow) {
+  if (P.done >= P.H) return ['Alle Reihen sind fertig.'];
+  const r = P.done + 1, runs = rowRuns(P.grid, P.W, r), out = withRow ? [`Reihe ${r}, Farbe ${rowIsA(r) ? 'A' : 'B'}.`] : [];
+  if (meta.count) { section(); out.push(spoken(runs[P.seg]) + '.'); return out; }
+  let line = [];
+  const flush = () => { if (line.length) out.push(line.join(', ') + '.'); line = []; };
+  for (const g of compress(runs)) {
+    if (g.n > 1) { flush(); out.push(`${g.n} mal: ${g.runs.map(spoken).join(', ')}.`); }
+    else { line.push(spoken(g.runs[0])); if (line.length === 6) flush(); }
+  }
+  flush(); return out;
+}
+function say(withRow) {
+  if (!meta.say || !window.speechSynthesis) return;
+  hush();
+  const voice = speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
+  for (const s of speechParts(withRow)) { const u = new SpeechSynthesisUtterance(s); u.lang = 'de-DE'; if (voice) u.voice = voice; u.rate = .95; speechSynthesis.speak(u); }
+}
+function toggleSay() {
+  if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true);
+  meta.say = !meta.say; ui(); save(null);
+  if (meta.say) { say(true); toast('Vorlesen an. Auf den Text tippen wiederholt die Ansage.'); } else hush();
+}
+
+/* ============ Zeitmesser ============ */
+let clock = 0; /* Startzeitpunkt des laufenden Stücks, 0 = angehalten */
+function flushTime() { if (!clock || !P) return; const n = Date.now(), d = clamp(n - clock, 0, 6e5); clock = n; P.time.t += d; P.time.cur += d; }
+const hm = ms => { const m = Math.floor(ms / 6e4); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+const words = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+function showClock() { $('clkBtn').textContent = (clock ? '■ ' : '▶ ') + hm(P.time.t + (clock ? clamp(Date.now() - clock, 0, 6e5) : 0)); }
+function toggleClock() { if (clock) { flushTime(); clock = 0; save(P); } else { clock = Date.now(); toast('Zeit läuft. Sie pausiert, wenn die App im Hintergrund ist.'); } ui(); }
+setInterval(() => { if (!clock || document.visibilityState !== 'visible') return; if (Date.now() - clock > 3e4) { flushTime(); save(P); } showClock(); }, 1000);
+function dlgTime() {
+  flushTime(); const q = P.time, left = P.H - P.done, avg = q.n ? q.sum / q.n : 0;
+  const row = (a, b) => [h('dt', {}, a), h('dd', {}, b)];
+  const d = sheet('Zeit und Fortschritt', h('dl', {}, ...row('Arbeitszeit gesamt', q.t ? words(q.t) : 'noch nichts gestoppt'), ...row('Fortschritt', `${P.done} von ${P.H} Reihen, ${(P.done * P.W).toLocaleString('de-DE')} von ${(P.W * P.H).toLocaleString('de-DE')} Maschen`),
+    ...(avg ? [...row('Durchschnitt', `${words(avg)} pro Reihe, ${Math.round(P.W / (avg / 6e4))} Maschen pro Minute (aus ${q.n} ${q.n === 1 ? 'Reihe' : 'Reihen'})`), ...row('Geschätzte Restzeit', left ? words(avg * left) : 'fertig')] : row('Geschätzte Restzeit', 'Sobald eine Reihe mit laufender Uhr fertig ist, steht hier eine Schätzung.'))),
+    h('div', { class: 'acts' }, h('button', { class: 'danger', onclick: async () => { if (await confirmDo('Zeit zurücksetzen?', 'Die gestoppte Zeit dieses Projekts wird gelöscht.', 'Zurücksetzen')) { P.time = newTime(); save(P); ui(); d.close(); } } }, 'Zeit zurücksetzen')));
+}
+
+/* ============ Garnrechner ============ */
+const GAUGE = [['st', 'Maschen auf 10 cm'], ['rows', 'Reihen auf 10 cm'], ['g', 'Gewicht der Probe 10 x 10 cm (g)'], ['ball', 'Gewicht pro Knäuel (g)'], ['len', 'Lauflänge pro 100 g (m)']];
+function yarnNeed(p, q) {
+  const n = [[0, 0], [0, 0]];
+  for (let i = 0; i < p.grid.length; i++) n[Math.floor(i / p.W) % 2][p.grid[i] ? 1 : 0]++;
+  const w = p.W / q.st * 10, hh = p.H / q.rows * 10, out = { w, h: hh, counts: n, total: null };
+  if (q.g) {
+    /* Stäbchen braucht etwa doppelt so viel Garn wie eine feste Masche */
+    const load = n.map(([f, s]) => f + 2 * s), sum = load[0] + load[1], g = w * hh / 100 * q.g;
+    /* dazu 10 % Reserve und je Reihe zwei Fadenenden von 15 cm */
+    const tail = k => q.len ? (k ? Math.floor(p.H / 2) : Math.ceil(p.H / 2)) * .3 / q.len * 100 : 0;
+    out.total = load.map((l, k) => { const x = g * l / sum * 1.1 + tail(k); return { g: x, balls: q.ball ? Math.ceil(x / q.ball) : null, m: q.len ? x / 100 * q.len : null }; });
+  }
+  return out;
+}
+function dlgYarn() {
+  const q = P.gauge || { st: 20, rows: 20, ball: 50 }, f = Object.fromEntries(GAUGE.map(([k, l]) => [k, field(l, { type: 'text', inputMode: 'decimal', value: q[k] ? String(q[k]).replace('.', ',') : '', placeholder: k === 'g' || k === 'len' ? 'optional' : '' })]));
+  const res = h('div', { id: 'yarnOut', role: 'status' }), num = k => { const v = parseFloat(f[k].i.value.replace(',', '.')); return v > 0 && v < 1e5 ? v : null; };
+  const calc = () => {
+    const v = Object.fromEntries(GAUGE.map(([k]) => [k, num(k)])); res.replaceChildren();
+    if (!v.st || !v.rows) return res.append(h('p', { class: 'err' }, 'Bitte Maschen und Reihen der Maschenprobe eintragen.'));
+    P.gauge = v; save(P);
+    const r = yarnNeed(P, v), n1 = x => x.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+    res.append(h('p', {}, h('b', {}, `Fertige Größe: ${n1(r.w)} x ${n1(r.h)} cm`)));
+    if (!r.total) return res.append(h('p', {}, h('small', {}, 'Für den Garnverbrauch das Gewicht der Maschenprobe eintragen.')));
+    r.total.forEach((y, k) => res.append(h('p', { style: 'display:flex;gap:10px;align-items:center' }, h('i', { class: 'sw', style: `flex:none;background:${P.colors[k]}` }), h('span', {}, h('b', {}, `Farbe ${'AB'[k]}: ${n1(Math.ceil(y.g / 5) * 5)} g`), y.balls ? `, ${y.balls} Knäuel` : '', y.m ? `, etwa ${n1(Math.ceil(y.m / 10) * 10)} m` : ''))));
+    res.append(h('p', {}, h('small', {}, 'Schätzung mit 10 % Reserve' + (v.len ? ' und 15 cm Fadenende an jeder Seite' : '') + '. Gerechnet wird, dass ein Stäbchen doppelt so viel Garn braucht wie eine feste Masche.')));
+  };
+  for (const [k] of GAUGE) f[k].i.addEventListener('input', calc);
+  sheet('Garnrechner', h('p', {}, h('small', {}, 'Häkle eine Probe im Mosaikmuster mit beiden Farben, miss sie aus und wiege sie.')), h('div', { class: 'two', style: 'align-items:end' }, f.st.el, f.rows.el, f.ball.el, f.len.el), f.g.el, res); calc();
+}
+
+/* ============ Malwerkzeuge ============
+   Gemalt wird in Farben. Damit alles häkelbar bleibt, beginnen und enden senkrechte Stücke auf einer Reihe ihrer eigenen Farbe. */
+const TOOLS = [['x', 'X setzen'], ['brush', 'Pinsel'], ['line', 'Linie'], ['rect', 'Rahmen'], ['box', 'Rechteck'], ['oval', 'Kreis'], ['fill', 'Füllen']];
+let pen = { tool: 'x', ink: 0, size: 1, sel: null, clip: null }, stroke = null;
+const shown = (r, c) => shownIsA(P.grid, P.W, P.H, r, c);
+const cellAt = p => ({ c: clamp(P.W - Math.floor((p.x - V.x) / V.s), 1, P.W), r: clamp(P.H - Math.floor((p.y - V.y) / V.s), 1, P.H) });
+function updateTools() {
+  const n = TOOLS.find(q => q[0] === pen.tool);
+  $('tool').lastElementChild.textContent = n ? n[1] : 'Werkzeug'; $('tool').setAttribute('aria-pressed', String(!!n && pen.tool !== 'x'));
+  $('ink').lastElementChild.textContent = 'Malt Farbe ' + 'AB'[pen.ink]; $('inkSw').style.background = P.colors[pen.ink];
+  $('sel').setAttribute('aria-pressed', String(pen.tool === 'sel')); $('paste').setAttribute('aria-pressed', String(pen.tool === 'paste')); $('paste').disabled = !pen.clip;
+}
+function setTool(v) { pen.tool = v; pen.sel = null; stroke = null; updateTools(); draw(); }
+function dlgTool() {
+  const size = h('input', { type: 'range', min: 1, max: 15, value: pen.size, 'aria-label': 'Strichstärke' }), l = h('b', {}, String(pen.size));
+  size.addEventListener('input', () => { pen.size = +size.value; l.textContent = size.value; });
+  const d = sheet('Werkzeug', h('div', { class: 'pick' }, TOOLS.map(([k, n]) => h('button', { 'aria-pressed': String(pen.tool === k), onclick: () => { d.close(); setTool(k); if (k !== 'x') toast(k === 'fill' ? 'Auf eine Fläche tippen, um sie zu füllen.' : 'Mit einem Finger malen, mit zwei Fingern verschieben.'); } }, n))),
+    h('h3', {}, 'Strichstärke: ', l), size, h('small', {}, 'Gilt für Pinsel, Linie und Rahmen. Kanten rasten auf häkelbare Reihen ein.'));
+}
+function shapeCells(tool, a, b) {
+  const { W, H } = P, s = new Set(), k = pen.size, lo = -Math.floor((k - 1) / 2), dot = (r, c) => { for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const y = r + lo + i, x = c + lo + j; if (y >= 1 && y <= H && x > 1 && x < W) s.add((y - 1) * W + x - 1); } };
+  const one = (r, c) => { if (r >= 1 && r <= H && c > 1 && c < W) s.add((r - 1) * W + c - 1); };
+  const line = (p, q) => { const n = Math.max(Math.abs(p.r - q.r), Math.abs(p.c - q.c), 1); for (let i = 0; i <= n; i++) dot(Math.round(p.r + (q.r - p.r) * i / n), Math.round(p.c + (q.c - p.c) * i / n)); };
+  const r0 = Math.min(a.r, b.r), r1 = Math.max(a.r, b.r), c0 = Math.min(a.c, b.c), c1 = Math.max(a.c, b.c);
+  if (tool === 'line' || tool === 'brush') line(a, b);
+  if (tool === 'rect') { line({ r: r0, c: c0 }, { r: r0, c: c1 }); line({ r: r1, c: c0 }, { r: r1, c: c1 }); line({ r: r0, c: c0 }, { r: r1, c: c0 }); line({ r: r0, c: c1 }, { r: r1, c: c1 }); }
+  if (tool === 'box') for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) one(r, c);
+  if (tool === 'oval') { const mr = (r0 + r1) / 2, mc = (c0 + c1) / 2, hr = (r1 - r0 + 1) / 2, hc = (c1 - c0 + 1) / 2; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (((r - mr) / hr) ** 2 + ((c - mc) / hc) ** 2 <= 1) one(r, c); }
+  return s;
+}
+function strokeStart(a) { stroke = { a, last: a, cells: null }; strokeMove(a); }
+function strokeMove(b) {
+  if (pen.tool === 'sel') {
+    const a = stroke.a; let r0 = Math.min(a.r, b.r), r1 = Math.max(a.r, b.r); if ((r1 - r0) % 2) { if (r1 < P.H) r1++; else r0++; }
+    pen.sel = { r0, r1, c0: Math.max(2, Math.min(a.c, b.c)), c1: Math.min(P.W - 1, Math.max(a.c, b.c)) }; if (pen.sel.c0 > pen.sel.c1) pen.sel = null; return draw();
+  }
+  if (pen.tool === 'brush') { const s = shapeCells('brush', stroke.last, b); stroke.cells = stroke.cells || new Set(); for (const i of s) stroke.cells.add(i); stroke.last = b; }
+  else stroke.cells = shapeCells(pen.tool, stroke.a, b);
+  draw();
+}
+function strokeEnd() {
+  const s = stroke; stroke = null;
+  if (pen.tool === 'sel') { if (pen.sel) dlgSel(); return draw(); }
+  paint(s.cells, pen.ink === 0);
+}
+/* Änderungen als einen Schritt für „Rückgängig“ übernehmen */
+function commit(before) {
+  const list = []; for (let i = 0; i < before.length; i++) if (before[i] !== P.grid[i]) list.push(i);
+  if (!list.length) { draw(); return false; }
+  push({ list }); changed(); return true;
+}
+/* Kästchen in einer Farbe zeigen: X sitzt eine Reihe höher */
+function show(r, c, isA) { if (r < P.H && r > 1) P.grid[r * P.W + c - 1] = isA !== rowIsA(r) ? 1 : 0; }
+function paint(cells, isA) {
+  const { W, H } = P, before = P.grid.slice(), cols = new Map(), own = r => rowIsA(r) === isA;
+  for (const i of cells) { const c = i % W + 1; if (c === 1 || c === W) continue; if (!cols.has(c)) cols.set(c, []); cols.get(c).push(Math.floor(i / W) + 1); }
+  for (const [c, rows] of cols) {
+    rows.sort((a, b) => a - b);
+    for (let i = 0; i < rows.length;) {
+      let j = i; while (j + 1 < rows.length && rows[j + 1] === rows[j] + 1) j++;
+      let a = rows[i], b = rows[j]; i = j + 1;
+      if (!own(a) && !(a > 1 && shown(a - 1, c) === isA)) a > 1 ? a-- : a++;
+      if (!own(b) && !(b < H && shown(b + 1, c) === isA)) b < H ? b++ : b--;
+      if (!own(a) && a === 1) a++;
+      for (let r = a; r <= b; r++) show(r, c, isA);
+    }
+  }
+  commit(before);
+}
+function floodFill(r, c) {
+  const { W, H } = P, isA = pen.ink === 0, from = shown(r, c);
+  if (c === 1 || c === W) return toast('Randmaschen lassen sich nicht färben.', true);
+  if (from === isA) return toast(`Die Fläche ist schon in Farbe ${'AB'[pen.ink]}.`);
+  const seen = new Uint8Array(W * H), q = [(r - 1) * W + c - 1]; seen[q[0]] = 1;
+  for (let k = 0; k < q.length; k++) { const i = q[k], x = i % W; for (const n of [x > 1 ? i - 1 : -1, x < W - 2 ? i + 1 : -1, i - W, i + W]) if (n >= 0 && n < W * H && !seen[n] && shown(Math.floor(n / W) + 1, n % W + 1) === from) { seen[n] = 1; q.push(n); } }
+  paint(q, isA);
+}
+/* Rechteck mit gewünschten Farben einsetzen; an Ober- und Unterkante wird je Spalte die kleinste Abweichung gesucht */
+function stamp(r0, c0, w, n, want) {
+  const { W, H } = P, before = P.grid.slice();
+  const dev = (r, c) => r >= 1 && r < H && P.grid[r * W + c - 1] ? 1 : 0;
+  for (let x = 0; x < w; x++) {
+    const c = c0 + x; if (c < 2 || c > W - 1) continue;
+    const a = Math.max(1, r0), b = Math.min(H, r0 + n - 1); if (a > b) return;
+    let d0 = dev(a - 1, c) ? 1e9 : 0, d1 = dev(a - 1, c) ? 0 : 1e9; const back = [];
+    for (let r = a; r <= b; r++) { const wd = want(r - r0, x) !== rowIsA(r) ? 1 : 0, f = d1 < d0 ? 1 : 0, m = Math.min(d0, d1), e = r === 1 || r === H || (r === b && dev(b + 1, c)) ? 1e6 : 0; back.push(f); const n1 = d0 + (wd ? 0 : 1) + e; d0 = m + wd; d1 = n1; }
+    let s = d1 < d0 ? 1 : 0; for (let r = b; r >= a; r--) { const q = s; s = s ? 0 : back[r - a]; if (r < H && r > 1) P.grid[r * W + c - 1] = q; }
+  }
+  return commit(before);
+}
+const grab = q => { const w = q.c1 - q.c0 + 1, n = q.r1 - q.r0 + 1, a = new Uint8Array(w * n); for (let y = 0; y < n; y++) for (let x = 0; x < w; x++) a[y * w + x] = shown(q.r0 + y, q.c0 + x) ? 1 : 0; return { w, n, a, odd: q.r0 % 2 }; };
+function dlgSel() {
+  const q = pen.sel, w = q.c1 - q.c0 + 1, n = q.r1 - q.r0 + 1;
+  const act = (l, fn) => h('button', { onclick: () => { d.close(); fn(); } }, l);
+  const flip = (fx, fy) => { const g = grab(q); stamp(q.r0, q.c0, g.w, g.n, (y, x) => !!g.a[(fy ? g.n - 1 - y : y) * g.w + (fx ? g.w - 1 - x : x)]); };
+  const all = k => { const s = []; for (let r = q.r0; r <= q.r1; r++) for (let c = q.c0; c <= q.c1; c++) s.push((r - 1) * P.W + c - 1); paint(s, k === 0); };
+  const d = sheet(`Auswahl: ${w} x ${n}`, h('div', { class: 'menu' },
+    act('Kopieren', () => { pen.clip = grab(q); setTool('paste'); toast('Kopiert. Auf die Stelle tippen, wo die Mitte hin soll.'); }),
+    act('Links und rechts spiegeln', () => flip(true, false)), act('Oben und unten spiegeln', () => flip(false, true)),
+    act('Mit Farbe A füllen', () => all(0)), act('Mit Farbe B füllen', () => all(1))));
+  d.addEventListener('close', () => { pen.sel = null; draw(); });
+}
+function pasteAt(r, c) {
+  const g = pen.clip; if (!g) return;
+  let r0 = r - (g.n - 1) / 2; if (Math.abs(r0 % 2) !== g.odd) r0 += r0 + g.n - 1 < P.H ? 1 : -1; /* gleiche Farbfolge der Reihen */
+  const ok = stamp(r0, c - Math.floor((g.w - 1) / 2), g.w, g.n, (y, x) => !!g.a[y * g.w + x]);
+  toast(ok ? 'Eingefügt. Für weitere Kopien erneut tippen.' : 'Hier ändert sich nichts.');
+}
+
 let toastT;
 function toast(m, warn) { const t = $('toast'); t.textContent = m; t.className = 'on' + (warn ? ' warn' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = warn ? 'warn' : '', warn ? 4200 : 2200); }
 function applyTheme() {
@@ -750,7 +1203,7 @@ function dlgProjects() {
         const n = field('Name', { value: p.name, maxLength: 80 });
         form('Umbenennen', 'Speichern', [n.el], () => { const v = n.i.value.trim(); if (!v) return 'Bitte einen Namen eingeben.'; p.name = v; ui(); save(p); }).addEventListener('close', ok);
       })),
-      act('Duplizieren', () => { const q = makeProject({ name: (p.name + ' (Kopie)').slice(0, 80), W: p.W, H: p.H, grid: p.grid.slice(), colors: [...p.colors], done: p.done, notes: { ...p.notes } }); all.set(q.id, q); save(q); }),
+      act('Duplizieren', () => { const q = makeProject({ name: (p.name + ' (Kopie)').slice(0, 80), W: p.W, H: p.H, grid: p.grid.slice(), colors: [...p.colors], done: p.done, notes: { ...p.notes }, gauge: p.gauge && { ...p.gauge } }); all.set(q.id, q); save(q); }),
       act('Sichern und weiterleiten', () => dlgBackup(p)),
       act('Löschen', async () => {
         if (!await confirmDo('Projekt löschen?', `„${p.name}“ wird mit allen Notizen endgültig gelöscht.`, 'Löschen')) return;
@@ -774,6 +1227,9 @@ function dlgMenu() {
     h('div', { class: 'two' }, h('button', { class: 'primary', style: 'text-align:center', onclick: run(dlgNew) }, 'Neues Projekt'), h('button', { class: 'primary', style: 'text-align:center', onclick: run(startImage) }, 'Vorlage aus Bild')),
     installEvt && h('button', { onclick: run(() => { const e = installEvt; installEvt = null; e.prompt(); }) }, 'App installieren'),
     h('button', { onclick: run(dlgProjects) }, 'Projekte'),
+    h('button', { onclick: run(dlgYarn) }, 'Garnrechner'),
+    h('button', { onclick: run(dlgTime) }, 'Zeit und Fortschritt'),
+    h('button', { onclick: run(dlgPdf) }, 'Als PDF ausgeben'),
     h('button', { onclick: run(() => dlgBackup(P)) }, 'Sichern und weiterleiten'),
     h('button', { onclick: run(importFile) }, 'Sicherung importieren'),
     h('button', { onclick: run(toggleX) }, meta.showX ? 'X-Symbole ausblenden' : 'X-Symbole einblenden'),
@@ -788,6 +1244,12 @@ function dlgHelp() {
     ['Farben', 'Ungerade Reihen in Farbe A, gerade Reihen in Farbe B. Ein X überdeckt das Kästchen darunter.'],
     ['Chart', 'Mit einem Finger verschieben, mit zwei Fingern zoomen. Im Modus „Häkeln“ ist das Chart gesperrt.'],
     ['Vorlage aus Bild', 'Im Menü „Vorlage aus Bild“ wählen, dann ein Foto oder eine Grafik. Die App wandelt es in zwei Farben um. Kontrastreiche Motive mit ruhigem Hintergrund gelingen am besten.'],
+    ['Abschnitte', 'Zählt innerhalb der Reihe: „Abschnitt fertig“ springt von „14 Stb“ zum nächsten Stück. Im Chart ist der Abschnitt rot umrandet.'],
+    ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Auf den Text tippen wiederholt die Ansage.'],
+    ['Zeit', '▶ startet, ■ hält an. Im Menü unter „Zeit und Fortschritt“ steht die geschätzte Restzeit.'],
+    ['Malwerkzeuge', 'Im Modus „Bearbeiten“ unter „Werkzeug“. Mit einem Finger malen, mit zwei Fingern verschieben und zoomen. Kanten rasten auf häkelbare Reihen ein. „Auswählen“ kopiert, spiegelt und füllt einen Bereich.'],
+    ['Bild zuschneiden', 'Nach dem Auswählen eines Bildes auf „Bild zuschneiden“ tippen. Ecken und Kanten lassen sich ziehen, das Seitenverhältnis lässt sich festlegen.'],
+    ['Rahmen', 'Beim Bild lässt sich ein Rahmen wählen, zum Beispiel mit Sternen, Herzen, Blumen oder Zacken. Die App zeichnet ihn maschengenau und symmetrisch. Ein Rahmen, der schon im Bild ist, wird nach Möglichkeit erkannt und ersetzt.'],
     ['Korrigieren', 'Im Modus „Bearbeiten“ macht „Korrigieren“ das ganze Muster häkelbar und entfernt auf Wunsch Flecken. Konturen werden dabei um höchstens wenige Reihen verschoben, nicht unterbrochen. Die äußerste Masche links und rechts wechselt immer die Farbe, weil dort kein Stäbchen möglich ist.'],
     ['Markierungen', 'Gelb: aktuelle Reihe. Strich neben der Reihennummer: Reihe mit Notiz. Rot: nicht häkelbar.'],
     ['Sicherung', 'Die Projekte liegen nur in diesem Browser. Beim Löschen der Websitedaten gehen sie verloren, deshalb regelmäßig „Alle sichern“ nutzen.']
@@ -818,19 +1280,28 @@ function dlgFix() {
   const spots = h('input', { type: 'range', min: 0, max: 5, value: 0, 'aria-label': 'Flecken entfernen' }), spotL = h('b', {}), smooth = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox' });
   const pc = h('canvas', { id: 'fixCv', class: 'cv', style: 'image-rendering:pixelated' }), msg = h('p', { role: 'status', id: 'fixMsg' });
   let res, t = 0;
+  const worker = crafter(), cells = Float32Array.from(raw, v => v ? 0 : 255);
   const calc = () => {
     spotL.textContent = SPOTNAME[spots.value];
-    res = refine(raw, W, H, +spots.value, smooth.checked, true); drawPreview(pc, res, W, H, mark.checked, 34);
-    const same = res.g.every((v, i) => v === grid[i]); ok.disabled = same;
-    msg.textContent = (errCount ? `${errCount} ${errCount === 1 ? 'Warnung wird' : 'Warnungen werden'} behoben. ` : 'Das Muster ist bereits häkelbar. ') + (res.diff ? `${res.diff} Kästchen ändern sich.` : same ? 'Mit den Reglern lässt es sich weiter beruhigen.' : 'Das Bild bleibt gleich.');
+    const show = (g, last) => {
+      res = g; drawPreview(pc, res, W, H, mark.checked, 34);
+      const same = res.g.every((v, i) => v === grid[i]); ok.disabled = same || !last;
+      msg.textContent = !last ? 'Wird berechnet …' : (errCount ? `${errCount} ${errCount === 1 ? 'Warnung wird' : 'Warnungen werden'} behoben. ` : 'Das Muster ist bereits häkelbar. ') + (res.diff ? `${res.diff} Kästchen ändern sich.` : same ? 'Mit den Reglern lässt es sich weiter beruhigen.' : 'Das Bild bleibt gleich.');
+    };
+    /* Ein schon häkelbares Muster bleibt ohne Regler genau so, wie es ist */
+    if (!errCount && !+spots.value && !smooth.checked) return show({ g: grid.slice(), skip: new Uint8Array(W * H), total: 0, diff: 0 }, true);
+    ok.disabled = true; if (W * H > 6e4) msg.textContent = 'Wird berechnet …';
+    worker.run({ cells, W, H, thr: 128, inv: false, spots: +spots.value, smooth: smooth.checked }, (o, last) => show(asResult(o, raw, W, H), last));
   };
   const later = () => { clearTimeout(t); t = setTimeout(calc, W * H > 2e5 ? 120 : 16); };
-  const ok = h('button', { class: 'primary', onclick: () => { clearTimeout(t); calc(); d.close(); if (!ok.disabled) { const v = { ...V }; replaceChart(W, H, res.g); moveTo(v, true); toast('Korrigiert. „Rückgängig“ stellt den alten Stand wieder her.'); } } }, 'Übernehmen');
-  for (const i of [spots, smooth, mark]) i.addEventListener('input', later);
+  const ok = h('button', { class: 'primary', onclick: () => { d.close(); const v = { ...V }; replaceChart(W, H, res.g); moveTo(v, true); toast('Korrigiert. „Rückgängig“ stellt den alten Stand wieder her.'); } }, 'Übernehmen');
+  for (const i of [spots, smooth]) i.addEventListener('input', () => { ok.disabled = true; later(); });
+  mark.addEventListener('input', () => res && drawPreview(pc, res, W, H, mark.checked, 34));
   const d = sheet('Muster korrigieren', h('div', { class: 'live' }, h('small', {}, 'Vorschau, so wie gehäkelt'), pc), msg,
     h('h3', {}, 'Flecken entfernen: ', spotL), spots, h('label', { class: 'check' }, smooth, 'Konturen glätten'), h('label', { class: 'check' }, mark, 'Geänderte Stellen rot markieren'),
     P.done ? h('p', {}, h('small', {}, `Achtung: Auch die ${P.done} schon gehäkelten Reihen können sich ändern. Mit der Markierung siehst du, wo.`)) : null,
     h('div', { class: 'acts stick' }, ok));
+  d.addEventListener('close', () => { clearTimeout(t); worker.stop(); });
   calc();
 }
 function dlgSize() {
@@ -848,9 +1319,11 @@ function dlgSize() {
 /* ============ Export und Import ============ */
 function toJson(ps) {
   return JSON.stringify({ format: 'mosaikhaekeln', version: 1, exportedAt: new Date().toISOString(), info: 'rows: Reihe 1 zuerst, je Reihe Masche 1 zuerst, X = Staebchen',
-    projects: ps.map(p => ({ id: p.id, name: p.name, width: p.W, height: p.H, colors: p.colors, done: p.done, notes: p.notes, updated: p.updated,
+    projects: ps.map(p => ({ id: p.id, name: p.name, width: p.W, height: p.H, colors: p.colors, done: p.done, section: p.seg || 0, notes: p.notes, gauge: p.gauge || null, time: p.time || null, updated: p.updated,
       rows: Array.from({ length: p.H }, (_, r) => Array.from(p.grid.subarray(r * p.W, (r + 1) * p.W), v => v ? 'X' : '.').join('')) })) }).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
+const goodGauge = g => g && typeof g === 'object' && GAUGE.every(([k]) => g[k] === undefined || g[k] === null || Number.isFinite(g[k]) && g[k] > 0 && g[k] < 1e5) ? Object.fromEntries(GAUGE.map(([k]) => [k, g[k] || null])) : null;
+const goodTime = g => g && ['t', 'cur', 'sum', 'n'].every(k => Number.isFinite(g[k]) && g[k] >= 0 && g[k] < 1e12) ? { t: g.t, cur: g.cur, sum: g.sum, n: g.n } : newTime();
 function fromJson(text) {
   const block = text.match(/^\{"format":"mosaikhaekeln".*\}\s*$/m);
   let o; try { o = JSON.parse(block ? block[0] : text); } catch (e) { throw new Error('Die Datei ist keine lesbare Sicherung (JSON oder Markdown).'); }
@@ -871,7 +1344,7 @@ function fromJson(text) {
     if (!p.notes || typeof p.notes !== 'object' || Array.isArray(p.notes)) bad('Notizen ungültig');
     for (const k in p.notes) { if (!/^\d+$/.test(k) || !int(+k, 1, p.height) || typeof p.notes[k] !== 'string') bad('Notizen ungültig'); notes[+k] = p.notes[k]; }
     const grid = new Uint8Array(p.width * p.height); p.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === 'X') grid[j * p.width + i] = 1; });
-    return makeProject({ id: p.id, name: p.name.trim().slice(0, 80), W: p.width, H: p.height, colors: p.colors.map(c => c.toLowerCase()), done: p.done, notes, grid, updated: int(p.updated, 0, 1e14) ? p.updated : Date.now() });
+    return makeProject({ id: p.id, name: p.name.trim().slice(0, 80), W: p.width, H: p.height, colors: p.colors.map(c => c.toLowerCase()), done: p.done, seg: int(p.section, 0, p.width) ? p.section : 0, notes, gauge: goodGauge(p.gauge), time: goodTime(p.time), grid, updated: int(p.updated, 0, 1e14) ? p.updated : Date.now() });
   });
 }
 /* Lesbare Sicherung mit Anleitung. Die Datenzeile am Ende macht sie importierbar. */
@@ -894,16 +1367,100 @@ function backup(ps, name, md) {
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   return { text: md ? toMarkdown(ps) : toJson(ps), type: md ? 'text/markdown' : 'application/json', file: `${name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'Projekt'} ${day}.${md ? 'md' : 'json'}` };
 }
-function download(b) {
-  const url = URL.createObjectURL(new Blob([b.text], { type: b.type })), a = h('a', { href: url, download: b.file });
+function downloadBlob(blob, file) {
+  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: file });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+const download = b => downloadBlob(new Blob([b.text], { type: b.type }), b.file);
 /* Chrome gibt .json und .md nicht zum Teilen frei, .txt dagegen schon. Der Import liest auch .txt. */
-async function forward(b) {
-  const f = new File([b.text], b.file + '.txt', { type: 'text/plain' });
+const forward = b => shareFile(new File([b.text], b.file + '.txt', { type: 'text/plain' }), b.file);
+async function shareFile(f, title) {
   if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: [f] })) return 'Weiterleiten ist hier nicht verfügbar (benötigt eine https-Adresse). Bitte die Datei speichern und aus den Downloads teilen.';
-  try { await navigator.share({ files: [f], title: b.file }); return ''; }
+  try { await navigator.share({ files: [f], title: title || f.name }); return ''; }
   catch (e) { return e.name === 'AbortError' ? '' : 'Weiterleiten hat nicht geklappt. Bitte die Datei speichern und aus den Downloads teilen.'; }
+}
+/* ============ PDF ============ */
+const HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const latin = s => s.replace(/€/g, 'EUR').replace(/[„“”]/g, '"').replace(/[‚‘’]/g, "'").replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
+const textW = (s, z, b) => { let w = 0; for (const ch of s) { const k = ch.charCodeAt(0); w += k < 127 ? HELV[k - 32] : 'ÄÖÜ'.includes(ch) ? 740 : 580; } return w * z / 1000 * (b ? 1.07 : 1); };
+/* Seiten in mm, Ursprung unten links */
+function pdfPage() {
+  const o = [], n = v => +(v * 72 / 25.4).toFixed(2), rgb3 = c => rgb(c).map(v => +(v / 255).toFixed(3)).join(' ');
+  return { o, images: false,
+    fill(c) { o.push(rgb3(c) + ' rg'); }, pen(c, w) { o.push(`${rgb3(c)} RG ${n(w)} w`); },
+    rect(x, y, w, h, op = 'f') { o.push(`${n(x)} ${n(y)} ${n(w)} ${n(h)} re ${op}`); }, path(list, op) { o.push(list.map(([a, x, y]) => `${n(x)} ${n(y)} ${a}`).join(' ') + ' ' + op); },
+    text(x, y, z, s, b, al) { s = latin(s); const w = textW(s, z, b) * 25.4 / 72; x -= al === 'r' ? w : al === 'c' ? w / 2 : 0; o.push(`BT /F${b ? 2 : 1} ${z} Tf ${n(x)} ${n(y)} Td (${s.replace(/[\\()]/g, '\\$&')}) Tj ET`); },
+    image(x, y, w, h) { this.images = true; o.push(`q ${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm /I1 Do Q`); } };
+}
+async function pack2(bytes) {
+  if (!window.CompressionStream) return [bytes, ''];
+  return [new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()), '/Filter /FlateDecode '];
+}
+const bytesOf = s => Uint8Array.from(s, c => c.charCodeAt(0) & 255);
+const pdfTiles = (p, mm) => { const cols = Math.floor(182 / mm), rows = Math.floor(262 / mm); return { cols, rows, nx: Math.ceil(p.W / cols), ny: Math.ceil(p.H / rows) }; };
+async function makePdf(p, opt) {
+  const { W, H, grid } = p, pages = [], INK = '#1b292d', GREY = '#8a979a', T = pdfTiles(p, opt.mm);
+  if (opt.over) {
+    const g = pdfPage(), k = Math.min(186 / W, 178 / H), x = 105 - W * k / 2, y = 205 - H * k; pages.push(g);
+    g.fill(INK); g.text(12, 279, 18, p.name.slice(0, 60), true);
+    g.text(12, 270, 11, `${W} Maschen x ${H} Reihen` + (p.gauge && p.gauge.st && p.gauge.rows ? `, fertig etwa ${Math.round(W / p.gauge.st * 10)} x ${Math.round(H / p.gauge.rows * 10)} cm` : ''));
+    ['A', 'B'].forEach((l, i) => { g.fill(p.colors[i]); g.pen(GREY, .2); g.rect(12 + i * 78, 260, 7, 5, 'B'); g.fill(INK); g.text(21 + i * 78, 261.3, 10, `Farbe ${l}: ${i ? 'gerade' : 'ungerade'} Reihen`); });
+    ['fM: feste Masche ins hintere Maschenglied. Erste und letzte Masche sind normale feste Maschen.', 'Stb (X im Chart): Stäbchen ins vordere Maschenglied 2 Reihen tiefer.', 'Immer auf der Vorderseite von rechts nach links häkeln, Reihen von unten nach oben.'].forEach((s, i) => g.text(12, 252 - i * 5, 9.5, s));
+    g.image(x, y + 24, W * k, H * k);
+    if (opt.chart && T.nx * T.ny > 1) {
+      g.pen('#e5261a', .35); for (let i = 1; i < T.nx; i++) { const q = x + (W - i * T.cols) * k; g.path([['m', q, y + 24], ['l', q, y + 24 + H * k]], 'S'); } for (let j = 1; j < T.ny; j++) { const q = y + 24 + j * T.rows * k; g.path([['m', x, q], ['l', x + W * k, q]], 'S'); }
+      if (T.nx * T.ny <= 120) for (let j = 0; j < T.ny; j++) for (let i = 0; i < T.nx; i++) { const a = x + (W - (i + .5) * T.cols) * k, b = y + 24 + Math.min((j + .5) * T.rows, H - 2) * k, s = String(j * T.nx + i + 1); g.fill('#ffffff'); g.rect(Math.max(a, x + 4) - 3.4, b - 2.2, 6.8, 4.4); g.fill('#c01a10'); g.text(Math.max(a, x + 4), b - 1.3, 8, s, true, 'c'); }
+      g.fill(INK); g.text(12, 12, 9, `Rote Zahlen: Nummer des Chart-Blatts (1 bis ${T.nx * T.ny}).`);
+    }
+  }
+  if (opt.chart) for (let j = 0; j < T.ny; j++) for (let i = 0; i < T.nx; i++) {
+    const g = pdfPage(), m = opt.mm, c0 = i * T.cols + 1, c1 = Math.min(W, c0 + T.cols - 1), r0 = j * T.rows + 1, r1 = Math.min(H, r0 + T.rows - 1), R = 196, B = 14; pages.push(g);
+    const cx = c => R - (c - c0 + 1) * m, ry = r => B + (r - r0) * m;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1;) { const a = shownIsA(grid, W, H, r, c); let e = c; while (e < c1 && shownIsA(grid, W, H, r, e + 1) === a) e++; g.fill(p.colors[a ? 0 : 1]); g.rect(cx(e), ry(r), (e - c + 1) * m, m); c = e + 1; }
+    g.pen(GREY, .1); const ln = []; for (let c = c0; c <= c1 + 1; c++) ln.push(['m', cx(c) + m, B], ['l', cx(c) + m, ry(r1) + m]); for (let r = r0; r <= r1 + 1; r++) ln.push(['m', cx(c1), ry(r)], ['l', R, ry(r)]); g.path(ln, 'S');
+    for (const a of [true, false]) { const xs = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (grid[(r - 1) * W + c - 1] && shownIsA(grid, W, H, r, c) === a) { const q = m * .24, x = cx(c) + m / 2, y = ry(r) + m / 2; xs.push(['m', x - q, y - q], ['l', x + q, y + q], ['m', x - q, y + q], ['l', x + q, y - q]); } if (xs.length) { g.pen(isDark(p.colors[a ? 0 : 1]) ? '#ffffff' : '#000000', m * .09); g.path(xs, 'S'); } }
+    g.pen(INK, .35); const th = []; for (let c = c0; c <= c1; c++) if (c % 10 === 0 && c < c1) th.push(['m', cx(c), B], ['l', cx(c), ry(r1) + m]); for (let r = r0; r < r1; r++) if (r % 10 === 0) th.push(['m', cx(c1), ry(r) + m], ['l', R, ry(r) + m]); if (th.length) g.path(th, 'S'); g.rect(cx(c1), B, (c1 - c0 + 1) * m, (r1 - r0 + 1) * m, 'S');
+    g.fill(INK); for (let r = r0; r <= r1; r++) if (m >= 4 || r % 2 === 0 || r === r0) g.text(R + 1.2, ry(r) + m / 2 - .9, 6.5, String(r)); for (let c = c0; c <= c1; c++) if (c % 5 === 0 || c === c0) g.text(cx(c) + m / 2, B - 3.2, 6.5, String(c), false, 'c');
+    g.text(12, 288, 10, `Blatt ${j * T.nx + i + 1} von ${T.nx * T.ny}: Reihen ${r0} bis ${r1}, Maschen ${c0} bis ${c1}`, true); g.text(198, 288, 8, p.name.slice(0, 40), false, 'r');
+    if (pages.length % 12 === 0) await new Promise(r => setTimeout(r));
+  }
+  if (opt.text) {
+    let g = null, y = 0; const fresh = () => { g = pdfPage(); pages.push(g); g.fill(INK); y = 282; };
+    const put = (s, z, b, ind, lh) => { let line = ''; const max = (186 - ind) * 72 / 25.4, out = () => { if (!g || y < 15) fresh(); g.text(12 + ind, y, z, line, b); y -= lh; line = ''; }; for (const w of latin(s).split(' ').flatMap(w => w.match(/.{1,70}/g) || [''])) { if (line && textW(line + ' ' + w, z, b) > max) out(); line += (line ? ' ' : '') + w; } out(); };
+    fresh(); put(`Anleitung: ${p.name}`, 15, true, 0, 9);
+    for (let r = 1; r <= H; r++) {
+      if (y < 22) fresh(); g.fill(p.colors[rowIsA(r) ? 0 : 1]); g.pen(GREY, .2); g.rect(12, y - .6, 3, 3, 'B'); g.fill(INK); const yy = y; g.text(17, yy, 9.5, `Reihe ${r} (${rowIsA(r) ? 'A' : 'B'})`, true);
+      put(groupsText(compress(rowRuns(grid, W, r))), 9.5, false, 34, 4.3);
+      if (p.notes[r]) for (const l of p.notes[r].split('\n')) put((l === p.notes[r].split('\n')[0] ? 'Notiz: ' : '') + l, 8.5, false, 34, 4);
+      y -= .9; if (r % 60 === 0) await new Promise(q => setTimeout(q));
+    }
+  }
+  /* Datei zusammensetzen */
+  const parts = [], offs = []; let size = 0; const add = b => { const u = typeof b === 'string' ? bytesOf(b) : b; parts.push(u); size += u.length; }, obj = (i, s) => { offs[i] = size; add(`${i} 0 obj\n${s}\nendobj\n`); };
+  const stream = async (i, dict, data) => { const [d, f] = await pack2(data); offs[i] = size; add(`${i} 0 obj\n<< ${dict}${f}/Length ${d.length} >>\nstream\n`); add(d); add('\nendstream\nendobj\n'); };
+  add('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'); const N = pages.length, id = i => 6 + i * 2;
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${N} /Kids [${pages.map((_, i) => id(i) + ' 0 R').join(' ')}] >>`);
+  obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  /* Übersichtsbild: 1 Bit je Kästchen, für scharfe Kanten vergrößert */
+  const z = Math.max(1, Math.round(1600 / Math.max(W, H))), iw = W * z, rb = Math.ceil(iw / 8), im = new Uint8Array(rb * H * z);
+  for (let r = H, o = 0; r >= 1; r--) { const line = new Uint8Array(rb); for (let x = 0; x < iw; x++) if (!shownIsA(grid, W, H, r, W - Math.floor(x / z))) line[x >> 3] |= 128 >> (x & 7); for (let k = 0; k < z; k++, o += rb) im.set(line, o); }
+  const hex = c => c.slice(1);
+  await stream(5, `/Type /XObject /Subtype /Image /Width ${iw} /Height ${H * z} /BitsPerComponent 1 /ColorSpace [/Indexed /DeviceRGB 1 <${hex(p.colors[0])}${hex(p.colors[1])}>] `, im);
+  for (let i = 0; i < N; i++) { obj(id(i), `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pages[i].images ? ' /XObject << /I1 5 0 R >>' : ''} >> /Contents ${id(i) + 1} 0 R >>`); await stream(id(i) + 1, '', bytesOf(pages[i].o.join('\n'))); }
+  const x0 = size, n = id(N - 1) + 2; let xr = `xref\n0 ${n}\n0000000000 65535 f \n`; for (let i = 1; i < n; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(xr + `trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${x0}\n%%EOF\n`);
+  return { blob: new Blob(parts, { type: 'application/pdf' }), pages: N };
+}
+function dlgPdf() {
+  let mm = 4, made = null; const box = (l, on) => { const i = h('input', { type: 'checkbox', checked: on }); return { i, el: h('label', { class: 'check' }, i, l) }; };
+  const over = box('Übersicht auf einer Seite', true), chart = box('Chart auf mehreren Blättern', true), text = box('Ausgeschriebene Anleitung', true);
+  const info = h('p', { role: 'status', id: 'pdfInfo' }), sizes = h('div', { class: 'seg', role: 'group', 'aria-label': 'Kästchengröße' }, [3, 4, 5].map(n => h('button', { style: 'flex:1', 'aria-pressed': String(n === mm), onclick: e => { mm = n; for (const b of sizes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); reset(); } }, `${n} mm`)));
+  const reset = () => { made = null; after.hidden = true; go.hidden = false; go.disabled = !(over.i.checked || chart.i.checked || text.i.checked); const T = pdfTiles(P, mm), n = T.nx * T.ny; info.textContent = chart.i.checked ? `Das Chart braucht ${n} ${n === 1 ? 'Blatt' : 'Blätter'} (${T.nx} nebeneinander, ${T.ny} übereinander).${n > 40 ? ' Für so große Vorlagen reicht zum Häkeln oft die Anleitung.' : ''}` : ''; };
+  const name = `${P.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'Projekt'}.pdf`;
+  const go = h('button', { class: 'primary', onclick: async () => { go.disabled = true; info.textContent = 'PDF wird erstellt …'; await new Promise(r => setTimeout(r, 30)); try { made = await makePdf(P, { over: over.i.checked, chart: chart.i.checked, text: text.i.checked, mm }); info.textContent = `Fertig: ${made.pages} ${made.pages === 1 ? 'Seite' : 'Seiten'}, ${made.blob.size < 1e6 ? Math.ceil(made.blob.size / 1000) + ' kB' : (made.blob.size / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB'}.`; go.hidden = true; after.hidden = false; } catch (e) { info.textContent = 'Das PDF konnte nicht erstellt werden.'; go.disabled = false; } } }, 'PDF erstellen');
+  const after = h('div', { class: 'acts', style: 'margin:0;width:100%', hidden: true }, h('button', { class: 'primary', onclick: () => { downloadBlob(made.blob, name); info.textContent = `„${name}“ wird im Ordner „Downloads“ gespeichert.`; } }, 'Auf dem Handy speichern'), h('button', { onclick: async () => { const m = await shareFile(new File([made.blob], name, { type: 'application/pdf' })); if (m) info.textContent = m; } }, 'Weiterleiten'));
+  for (const q of [over, chart, text]) q.i.addEventListener('change', reset);
+  sheet('Als PDF', over.el, chart.el, h('small', {}, 'Kästchengröße auf dem Papier'), sizes, text.el, info, h('div', { class: 'acts stick' }, go, after)); reset();
 }
 function dlgBackup(one, allFirst) {
   let md = false, every = !!allFirst;
@@ -945,18 +1502,46 @@ async function importText(text) {
 }
 
 /* ============ Bildimport ============ */
-/* Mittlere Helligkeit je Kästchen, Index wie im Chart (Reihe 1 unten, Masche 1 rechts) */
-function sample(src, crop, W, H) {
-  const { w, h: sh, gray } = src, out = new Float32Array(W * H);
+/* Mittlere Helligkeit je Kästchen, exakt nach Fläche. Index wie im Chart (Reihe 1 unten, Masche 1 rechts) */
+/* thr: Pixel vorher klar in hell und dunkel trennen. Blasse Gitterlinien und Papierstruktur verschwinden so. */
+function sample(src, crop, W, H, thr) {
+  const { w, h: sh, gray } = src, S = w + 1, out = new Float32Array(W * H);
+  let I = src.sum;
+  if (!I || src.sumThr !== thr) { I = src.sum = I || new Float64Array(S * (sh + 1)); src.sumThr = thr; for (let y = 0; y < sh; y++) for (let x = 0, t = 0; x < w; x++) { const g = gray[y * w + x]; t += thr ? clamp((g - thr) * 4 + 128, 0, 255) : g; I[(y + 1) * S + x + 1] = I[y * S + x + 1] + t; } }
+  const at = (x, y) => { const a = Math.min(Math.floor(x), w - 1), b = Math.min(Math.floor(y), sh - 1), f = x - a, e = y - b, i = b * S + a; return (I[i] * (1 - f) + I[i + 1] * f) * (1 - e) + (I[i + S] * (1 - f) + I[i + S + 1] * f) * e; };
+  const cw = crop.w / W, ch = crop.h / H;
   for (let j = 0; j < H; j++) {
-    const y0 = clamp(Math.floor(crop.y + j * crop.h / H + 1e-6), 0, sh - 1), y1 = clamp(Math.floor(crop.y + (j + 1) * crop.h / H + 1e-6), y0 + 1, sh);
-    for (let i = 0; i < W; i++) {
-      const x0 = clamp(Math.floor(crop.x + i * crop.w / W + 1e-6), 0, w - 1), x1 = clamp(Math.floor(crop.x + (i + 1) * crop.w / W + 1e-6), x0 + 1, w);
-      let t = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) t += gray[y * w + x];
-      out[(H - 1 - j) * W + W - 1 - i] = t / ((y1 - y0) * (x1 - x0));
-    }
+    const y0 = crop.y + j * ch, y1 = Math.min(sh, y0 + ch); let a = at(crop.x, y0), b = at(crop.x, y1);
+    for (let i = 0; i < W; i++) { const x = Math.min(w, crop.x + (i + 1) * cw), c = at(x, y0), d = at(x, y1); out[(H - 1 - j) * W + W - 1 - i] = (d - b - c + a) / (cw * ch); a = c; b = d; }
   }
   return out;
+}
+/* Schmalen hellen Rand um ein dunkel gerahmtes Bild abschneiden */
+function autoCrop(src) {
+  const { w, h: sh, gray } = src, thr = autoThreshold(gray), c = { l: 0, t: 0, r: w, b: sh };
+  const line = (v, k) => { let s = 0, n = 0; const m = v ? sh : w, a = Math.round(m * .1), st = Math.max(1, m >> 8); for (let q = a; q < m - a; q += st, n++) s += v ? gray[q * w + k] : gray[k * w + q]; return s / n; };
+  const trim = (v, size, rev) => {
+    const at = k => line(v, rev ? size - 1 - k : k), max = Math.round(size * .025);
+    if (at(0) < thr) return 0;
+    for (let k = 1; k <= max; k++) if (at(k) < thr) { while (k < max && at(k + 1) < at(k) - 3) k++; return k; }
+    return 0;
+  };
+  c.l = trim(true, w, false); c.r = w - trim(true, w, true); c.t = trim(false, sh, false); c.b = sh - trim(false, sh, true);
+  return { x: c.l, y: c.t, w: c.r - c.l, h: c.b - c.t };
+}
+/* Helligkeiten im Zuschnitt, ausgedünnt, für den automatischen Schwellenwert */
+function cropPixels(src, c) {
+  const st = Math.max(1, Math.round(Math.sqrt(c.w * c.h / 9e4))), out = [];
+  for (let y = c.y; y < c.y + c.h; y += st) for (let x = c.x; x < c.x + c.w; x += st) out.push(src.gray[y * src.w + x]);
+  return out;
+}
+/* Anteil mittlerer Töne: bei Zeichnungen klein, bei Fotos groß */
+function isPhoto(src) {
+  let m = 0, n = 0, lo = 0, hi = 0, nl = 0, nh = 0; const { gray } = src, thr = autoThreshold(gray), st = Math.max(1, gray.length >> 16);
+  for (let i = 0; i < gray.length; i += st) if (gray[i] < thr) { lo += gray[i]; nl++; } else { hi += gray[i]; nh++; }
+  lo /= nl || 1; hi /= nh || 1;
+  for (let i = 0; i < gray.length; i += st, n++) { const q = (gray[i] - lo) / Math.max(1, hi - lo); if (q > .25 && q < .75) m++; }
+  return m / n > .22;
 }
 /* Schwellenwert, der helle und dunkle Kästchen am besten trennt (Otsu) */
 function autoThreshold(cells) {
@@ -971,21 +1556,17 @@ function autoThreshold(cells) {
   }
   return clamp(Math.round((lo + hi) / 2) + 1, 1, 255);
 }
-/* detail: Vergleich mit der Umgebung statt mit einem festen Wert, hilft bei Fotos mit Schatten */
-function toWant(cells, W, H, thr, inv, detail) {
-  const want = new Uint8Array(W * H); let I;
-  const R = Math.max(2, Math.round(Math.max(W, H) / 10)), S = W + 1;
-  if (detail) { I = new Float64Array(S * (H + 1)); for (let y = 0; y < H; y++) for (let x = 0, t = 0; x < W; x++) { t += cells[y * W + x]; I[(y + 1) * S + x + 1] = I[y * S + x + 1] + t; } }
+/* Foto-Details: Helligkeit im Vergleich zur Umgebung statt absolut, hilft bei Schatten */
+function localCells(cells, W, H) {
+  const R = Math.max(2, Math.round(Math.max(W, H) / 10)), S = W + 1, I = new Float64Array(S * (H + 1)), out = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0, t = 0; x < W; x++) { t += cells[y * W + x]; I[(y + 1) * S + x + 1] = I[y * S + x + 1] + t; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let lim = thr;
-    if (detail) {
-      const a = Math.max(0, x - R), b = Math.min(W, x + R + 1), c = Math.max(0, y - R), d = Math.min(H, y + R + 1);
-      lim = (I[d * S + b] - I[c * S + b] - I[d * S + a] + I[c * S + a]) / ((b - a) * (d - c)) - 5 + (thr - 128) / 3;
-    }
-    want[y * W + x] = cells[y * W + x] < lim !== inv ? 1 : 0;
+    const a = Math.max(0, x - R), b = Math.min(W, x + R + 1), c = Math.max(0, y - R), d = Math.min(H, y + R + 1);
+    out[y * W + x] = 133 + cells[y * W + x] - (I[d * S + b] - I[c * S + b] - I[d * S + a] + I[c * S + a]) / ((b - a) * (d - c));
   }
-  return want;
+  return out;
 }
+const toWant = (cells, thr, inv) => Uint8Array.from(cells, v => v < thr !== inv ? 1 : 0);
 /* Zusammenhängende Flecken unter min Kästchen der Umgebung angleichen */
 function despeckle(want, W, H, min) {
   const seen = new Uint8Array(W * H);
@@ -1000,12 +1581,33 @@ function despeckle(want, W, H, min) {
   }
   return want;
 }
+/* Aufgedruckte Gitterlinien: Zeilen oder Spalten, die durchgehend etwas heller oder dunkler sind als ihre Nachbarn.
+   Der Versatz wird getrennt für helle und dunkle Flächen gemessen (Median) und abgezogen. */
+function degrid(gray, w, h) {
+  const all = gray.slice(0, 1e6).filter((_, i) => i % 7 === 0), thr = autoThreshold(all);
+  const run = (n, m, at) => {
+    const src = gray.slice(), D = 4;
+    for (let a = D; a < n - D; a++) {
+      const diff = [[], []], wide = [[], []], st = Math.max(1, m >> 10);
+      for (let b = 0; b < m; b += st) { const l = src[at(a - D, b)], r = src[at(a + D, b)]; if (Math.abs(l - r) > 40 || l > thr !== r > thr) continue; const k = l > thr ? 1 : 0; diff[k].push(src[at(a, b)] - (l + r) / 2); wide[k].push(Math.min(Math.abs(src[at(a - 2, b)] - l), Math.abs(src[at(a + 2, b)] - r))); }
+      for (const k of [0, 1]) {
+        const d = diff[k]; if (d.length * st < m * .08) continue;
+        d.sort((x, y) => x - y); const med = d[d.length >> 1]; if (k ? med > -7 : med < 7) continue;
+        /* breitere oder kräftige Linien gehören zum Motiv, z. B. ein Rahmen */
+        const e = wide[k].sort((x, y) => x - y)[d.length >> 1]; if (Math.abs(med) > 110 || e > Math.abs(med) * .6 + 4) continue;
+        for (let b = 0; b < m; b++) { const l = src[at(a - D, b)], r = src[at(a + D, b)]; if ((l > thr) === !!k && (r > thr) === !!k) { const i = at(a, b); gray[i] = clamp(gray[i] - med * 1.25, 0, 255); } }
+      }
+    }
+  };
+  if (w > 40 && h > 40) { run(w, h, (a, b) => b * w + a); run(h, w, (a, b) => a * w + b); }
+}
 async function readImage(file) {
   const im = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(im.width, im.height));
   const c = h('canvas', { width: Math.max(1, Math.round(im.width * k)), height: Math.max(1, Math.round(im.height * k)) }), x = c.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height).data, gray = new Float32Array(c.width * c.height);
   for (let i = 0; i < gray.length; i++) gray[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+  degrid(gray, c.width, c.height);
   return { canvas: c, w: c.width, h: c.height, gray };
 }
 async function startImage() {
@@ -1022,36 +1624,112 @@ function drawPreview(pc, res, W, H, marks, maxH) {
   x.fillStyle = '#e5261a';
   for (let i = 0; i < res.skip.length; i++) if (res.skip[i]) x.fillRect((W - 1 - i % W) * k + m, (H - 1 - Math.floor(i / W)) * k + m, k - 2 * m, k - 2 * m);
 }
-function dlgImage(src, name) {
-  const crop = { x: 0, y: 0, w: src.w, h: src.h }, small = src.w <= 300 && src.h <= 300 && src.w >= MIN && src.h >= MIN;
-  let res = null, W = 0, H = 0, q = false, detail = false, auto = true;
-  const w = dim('Breite (Maschen)', small ? src.w : 80), hh = dim('Höhe (Reihen)', small ? src.h : 80);
-  const keep = h('input', { type: 'checkbox', checked: true }), inv = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox' }), spots = h('input', { type: 'range', min: 0, max: 5, value: small ? 0 : 2, 'aria-label': 'Flecken entfernen' }), spotL = h('b', {}), smooth = h('input', { type: 'checkbox', checked: !small }), fix = h('input', { type: 'checkbox', checked: true, id: 'fixBox' });
-  const thr = h('input', { type: 'range', min: 1, max: 255, value: 128, 'aria-label': 'Schwellenwert' }), thrL = h('b', {}, '128');
-  const cc = h('canvas', { id: 'cropCv', class: 'cv' }), pc = h('canvas', { id: 'prevCv', class: 'cv' }), msg = h('p', { id: 'imgMsg', role: 'status' });
-  const ratio = from => { if (!keep.checked) return; if (from === 'h') w.i.value = clamp(Math.round(hh.i.value * crop.w / crop.h), MIN, MAX); else hh.i.value = clamp(Math.round(w.i.value * crop.h / crop.w), MIN, MAX); };
-  const drawCrop = () => {
-    const x = cc.getContext('2d'), k = cc.width / src.w; x.drawImage(src.canvas, 0, 0, cc.width, cc.height);
-    const a = crop.x * k, b = crop.y * k, c = crop.w * k, e = crop.h * k;
-    x.fillStyle = 'rgba(10,20,24,.6)'; x.beginPath(); x.rect(0, 0, cc.width, cc.height); x.rect(a, b, c, e); x.fill('evenodd');
-    x.strokeStyle = '#ffb000'; x.lineWidth = 4; x.strokeRect(a, b, c, e); x.fillStyle = '#ffb000';
-    for (const [m, n] of [[a, b], [a + c, b], [a, b + e], [a + c, b + e]]) { x.beginPath(); x.arc(m, n, 16, 0, 7); x.fill(); }
+/* Eigene Ansicht zum Zuschneiden: Ecken, Kanten oder ganzen Ausschnitt ziehen */
+function dlgCrop(src, start, done) {
+  let c = { ...start }, lock = 0, drag = null;
+  const cv = h('canvas', { id: 'cropCv', class: 'cv', 'aria-label': 'Ausschnitt wählen' }), info = h('p', { id: 'cropInfo', role: 'status', style: 'text-align:center;margin:0 0 8px' }), mi = Math.min(16, src.w, src.h);
+  const draw = () => {
+    const x = cv.getContext('2d'), k = cv.width / src.w; x.drawImage(src.canvas, 0, 0, cv.width, cv.height);
+    const a = c.x * k, b = c.y * k, w = c.w * k, e = c.h * k, u = cv.width / cv.clientWidth || 2;
+    x.fillStyle = 'rgba(8,16,20,.66)'; x.beginPath(); x.rect(0, 0, cv.width, cv.height); x.rect(a, b, w, e); x.fill('evenodd');
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = u; x.beginPath(); for (const f of [1 / 3, 2 / 3]) { x.moveTo(a + w * f, b); x.lineTo(a + w * f, b + e); x.moveTo(a, b + e * f); x.lineTo(a + w, b + e * f); } x.stroke();
+    x.strokeStyle = '#ffb000'; x.lineWidth = 2.5 * u; x.strokeRect(a, b, w, e); x.fillStyle = '#ffb000'; x.strokeStyle = '#1b1400'; x.lineWidth = u;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, 0], [.5, 1], [0, .5], [1, .5]]) { x.beginPath(); x.arc(clamp(a + w * i, 8 * u, cv.width - 8 * u), clamp(b + e * j, 8 * u, cv.height - 8 * u), (i === .5 || j === .5 ? 6 : 9) * u, 0, 7); x.fill(); x.stroke(); }
+    info.textContent = `Ausschnitt: ${Math.round(c.w / src.w * 100)} % breit, ${Math.round(c.h / src.h * 100)} % hoch`;
   };
-  const update = () => { if (!q) { q = true; setTimeout(() => { q = false; calc(); }, +w.i.value * +hh.i.value > 2e5 ? 120 : 16); } };
+  /* festes Seitenverhältnis: größten passenden Ausschnitt um die Mitte setzen */
+  const setLock = v => { lock = v; if (v) { const w = Math.round(Math.min(c.w, c.h * v)), e = Math.round(w / v); c = { x: Math.round(c.x + (c.w - w) / 2), y: Math.round(c.y + (c.h - e) / 2), w, h: e }; } draw(); };
+  const ratios = h('div', { class: 'seg', role: 'group', 'aria-label': 'Seitenverhältnis' }, [[0, 'Frei'], [1, 'Quadrat'], [3 / 4, 'Hoch'], [4 / 3, 'Quer']].map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(!v), onclick: e => { for (const b of ratios.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); setLock(v); } }, l)));
+  const free = () => ratios.children[0].click();
+  const note = h('p', { class: 'err', role: 'status' });
+  const d = sheet('Bild zuschneiden', h('p', { style: 'margin-bottom:8px' }, h('small', {}, 'Punkte ziehen oder den Ausschnitt verschieben.')), cv, info, ratios,
+    h('div', { class: 'acts', style: 'margin-top:8px' }, h('button', { onclick: () => { free(); c = { x: 0, y: 0, w: src.w, h: src.h }; note.textContent = ''; draw(); } }, 'Ganzes Bild'),
+      h('button', { onclick: () => { const q = innerCrop(src, autoCrop(src)); free(); if (q) { c = q; note.textContent = ''; } else note.textContent = 'Im Bild wurde kein Rahmen erkannt.'; draw(); } }, 'Rahmen weg')), note,
+    h('div', { class: 'acts stick' }, h('button', { onclick: () => d.close() }, 'Abbrechen'), h('button', { class: 'primary', onclick: () => { d.close(); done(c); } }, 'Übernehmen')));
+  const k = Math.min(Math.min(d.clientWidth - 32, 528) / src.w, Math.max(150, innerHeight * .5) / src.h);
+  cv.style.width = src.w * k + 'px'; cv.style.height = src.h * k + 'px'; cv.style.touchAction = 'none'; cv.width = Math.round(src.w * k * 2); cv.height = Math.round(src.h * k * 2);
+  const pos = e => { const b = cv.getBoundingClientRect(), f = src.w / b.width; return [(e.clientX - b.left) * f, (e.clientY - b.top) * f]; };
+  cv.addEventListener('pointerdown', e => {
+    if (drag) return;
+    const [x, y] = pos(e), R = 30 / k; let best = null;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, 0], [.5, 1], [0, .5], [1, .5]]) { const q = Math.hypot(x - c.x - c.w * i, y - c.y - c.h * j) + (i === .5 || j === .5 ? R * .2 : 0); if (q < R && (!best || q < best.q)) best = { i, j, q }; }
+    drag = { id: e.pointerId, x, y, o: { ...c }, g: best }; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const [x, y] = pos(e), dx = x - drag.x, dy = y - drag.y, o = drag.o, g = drag.g;
+    if (!g) { c = { ...o, x: Math.round(clamp(o.x + dx, 0, src.w - o.w)), y: Math.round(clamp(o.y + dy, 0, src.h - o.h)) }; return draw(); }
+    let l = o.x, t = o.y, r = o.x + o.w, b = o.y + o.h;
+    if (g.i === 0) l = clamp(l + dx, 0, r - mi); if (g.i === 1) r = clamp(r + dx, l + mi, src.w);
+    if (g.j === 0) t = clamp(t + dy, 0, b - mi); if (g.j === 1) b = clamp(b + dy, t + mi, src.h);
+    if (lock) {
+      /* gegenüberliegende Seite bleibt fest, Verhältnis bleibt erhalten */
+      const ax = g.i === 0 ? r : g.i === 1 ? l : (l + r) / 2, ay = g.j === 0 ? b : g.j === 1 ? t : (t + b) / 2;
+      const roomX = g.i === 0 ? ax : g.i === 1 ? src.w - ax : 2 * Math.min(ax, src.w - ax), roomY = g.j === 0 ? ay : g.j === 1 ? src.h - ay : 2 * Math.min(ay, src.h - ay);
+      const w = Math.max(mi * Math.max(1, lock), Math.min(g.i === .5 ? (b - t) * lock : g.j === .5 ? r - l : Math.max(r - l, (b - t) * lock), roomX, roomY * lock)), q = w / lock;
+      l = g.i === 0 ? ax - w : g.i === 1 ? ax : ax - w / 2; t = g.j === 0 ? ay - q : g.j === 1 ? ay : ay - q / 2; r = l + w; b = t + q;
+    }
+    l = clamp(Math.round(l), 0, src.w - 1); t = clamp(Math.round(t), 0, src.h - 1); c = { x: l, y: t, w: clamp(Math.round(r) - l, 1, src.w - l), h: clamp(Math.round(b) - t, 1, src.h - t) }; draw();
+  });
+  const end = e => { if (drag && drag.id === e.pointerId) drag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  draw();
+}
+function dlgImage(src, name) {
+  const photo = isPhoto(src), crop = autoCrop(src), worker = crafter(), small = src.w <= 300 && src.h <= 300 && src.w >= MIN && src.h >= MIN;
+  let res = null, last = null, W = 0, H = 0, q = false, detail = false, auto = true, frame = 'none';
+  const w = dim('Breite (Maschen)', small ? crop.w : photo ? 150 : 300), hh = dim('Höhe (Reihen)', small ? crop.h : 150);
+  const keep = h('input', { type: 'checkbox', checked: true }), inv = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox' }), spots = h('input', { type: 'range', min: 0, max: 5, value: photo && !small ? 2 : 0, 'aria-label': 'Flecken entfernen' }), spotL = h('b', {}), smooth = h('input', { type: 'checkbox', checked: photo && !small }), fix = h('input', { type: 'checkbox', checked: true, id: 'fixBox' });
+  const thr = h('input', { type: 'range', min: 1, max: 255, value: 128, 'aria-label': 'Schwellenwert' }), thrL = h('b', {}, '128');
+  let manual = false;
+  const cc = h('canvas', { id: 'srcCv', class: 'cv' }), pc = h('canvas', { id: 'prevCv', class: 'cv' }), msg = h('p', { id: 'imgMsg', role: 'status' });
+  /* Höhe aus Breite: Der Rahmen kommt auf allen Seiten dazu, das Seitenverhältnis gilt für das Motiv */
+  const odd = v => v % 2 ? v : v < MAX ? v + 1 : v - 1;
+  const ratio = from => {
+    if (!keep.checked) return;
+    if (from === 'h') { const k = frameSize(frame, +hh.i.value).K; w.i.value = clamp(Math.round((hh.i.value - 2 * k) * crop.w / crop.h) + 2 * k, MIN, MAX); return; }
+    const k = frameSize(frame, +w.i.value).K; hh.i.value = odd(clamp(Math.round((w.i.value - 2 * k) * crop.h / crop.w) + 2 * k, MIN, MAX));
+  };
+  /* Mit Rahmen: Die Mitte muss auf eine Masche und auf eine Reihe in Farbe B fallen, sonst ist er nicht symmetrisch */
+  const fit = (a, b) => { if (!frameSize(frame, a).K) return [a, b]; b += (7 - b % 4) % 4; return [odd(a), b > MAX ? b - 4 : b]; };
+  const drawCrop = () => {
+    const k = Math.min((d.clientWidth - 32) / crop.w, innerHeight * .24 / crop.h, 3); cc.style.width = crop.w * k + 'px'; cc.style.height = crop.h * k + 'px';
+    cc.width = Math.max(1, Math.round(crop.w * k * 2)); cc.height = Math.max(1, Math.round(crop.h * k * 2));
+    cc.getContext('2d').drawImage(src.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, cc.width, cc.height);
+  };
+  const update = () => { if (!q) { q = true; use.disabled = add.disabled = true; setTimeout(() => { q = false; calc(); }, +w.i.value * +hh.i.value > 2e5 ? 120 : 16); } };
   const calc = () => {
     drawCrop();
     const ok = okDim(w, hh); use.disabled = add.disabled = !ok;
     if (!ok) { res = null; msg.textContent = DIMMSG; return; }
-    W = +w.i.value; H = +hh.i.value;
-    const cells = sample(src, crop, W, H);
-    if (auto) thr.value = detail ? 128 : autoThreshold(cells);
+    [W, H] = fit(+w.i.value, +hh.i.value);
+    const typing = document.activeElement;
+    if (typing !== w.i) w.i.value = W; if (typing !== hh.i) hh.i.value = H;
+    const K = frameSize(frame, W).K, iw = W - 2 * K, ih = H - 2 * K;
+    if (K && (iw < 40 || ih < 40)) { res = null; use.disabled = add.disabled = true; msg.textContent = 'Für diesen Rahmen ist das Muster zu klein. Bitte mindestens 150 Maschen wählen.'; return; }
+    const fr = K ? makeFrame(frame, W, H) : null;
+    /* Motiv in die Mitte setzen, Rahmen ringsum */
+    const place = m => { if (!K) return m; const o = new Float32Array(W * H); for (let i = 0; i < o.length; i++) o[i] = fr[i] === 1 ? 0 : 255; for (let r = 0; r < ih; r++) o.set(m.subarray(r * iw, (r + 1) * iw), (r + K) * W + K); return o; };
+    const overlay = o => { if (K) for (let i = 0; i < o.length; i++) if (fr[i] >= 0) o[i] = fr[i]; return o; };
+    if (auto) thr.value = detail ? 128 : autoThreshold(cropPixels(src, crop));
+    const cells = detail ? localCells(sample(src, crop, iw, ih, 0), iw, ih) : sample(src, crop, iw, ih, +thr.value), w0 = W, h0 = H, cut = detail ? +thr.value : 128;
     thrL.textContent = thr.value + (auto ? ' (automatisch)' : '');
-    const want = toWant(cells, W, H, +thr.value, inv.checked, detail);
     spotL.textContent = SPOTNAME[spots.value];
-    res = refine(want, W, H, +spots.value, smooth.checked, fix.checked);
-    drawPreview(pc, res, W, H, mark.checked, 27);
-    const n = res.n, why = [[n.edge, 'am Rand'], [n.first, 'in Reihe 1'], [n.top, 'in der obersten Reihe'], [n.stack, 'wegen X übereinander']].filter(v => v[0]).map(v => `${v[0]} ${v[1]}`);
-    msg.textContent = fix.checked ? `Komplett häkelbar. ${res.diff} von ${W * H} Kästchen wurden dafür und für ein ruhigeres Bild angepasst.` : res.total ? `${res.total} von ${W * H} Kästchen sind nicht wie im Bild häkelbar und werden ausgelassen: ${why.join(', ')}.` : 'Alle Kästchen sind wie im Bild häkelbar.';
+    const invd = inv.checked, full = place(invd ? cells.map(v => cut * 2 - v) : cells), want = overlay(toWant(full, cut, false));
+    const show = (r, final) => { last = { r, W: w0, H: h0 }; drawPreview(pc, r, w0, h0, mark.checked, 27); if (final) { res = r; use.disabled = add.disabled = false; } };
+    if (!fix.checked) {
+      const r = convert(+spots.value ? overlay(despeckle(want, W, H, SPOTS[spots.value])) : want, W, H), n = r.n;
+      const why = [[n.edge, 'am Rand'], [n.first, 'in Reihe 1'], [n.top, 'in der obersten Reihe'], [n.stack, 'wegen X übereinander']].filter(v => v[0]).map(v => `${v[0]} ${v[1]}`);
+      show(r, true);
+      msg.textContent = r.total ? `${r.total} von ${W * H} Kästchen sind nicht wie im Bild häkelbar und werden ausgelassen: ${why.join(', ')}.` : 'Alle Kästchen sind wie im Bild häkelbar.';
+      return;
+    }
+    res = null; use.disabled = add.disabled = true;
+    if (W * H > 4e4) msg.textContent = 'Wird berechnet …';
+    worker.run({ cells: full, W, H, thr: cut, inv: false, spots: +spots.value, smooth: smooth.checked }, (o, final) => {
+      const r = asResult(overlay(o), want, w0, h0); final = final && fix.checked && !q; if (!fix.checked) return; show(r, final);
+      if (final) msg.textContent = `Komplett häkelbar. ${r.diff} von ${w0 * h0} Kästchen wurden dafür angepasst.${!photo && !small && w0 < 250 ? ' Feine Zeichnungen sehen ab etwa 300 Maschen deutlich besser aus.' : ''}`;
+    });
   };
   const use = h('button', { onclick: async () => {
     const r = res, lostN = Object.keys(P.notes).filter(k => +k > H).length;
@@ -1061,11 +1739,22 @@ function dlgImage(src, name) {
   const add = h('button', { class: 'primary', onclick: () => { const p = makeProject({ name, W, H, grid: res.g, colors: [...P.colors] }); all.set(p.id, p); d.close(); openProject(p); save(p); } }, 'Als neues Projekt');
   const kind = h('div', { class: 'seg', role: 'group', 'aria-label': 'Umwandlung' }, [[false, 'Flächen'], [true, 'Foto-Details']].map(([v, l]) =>
     h('button', { style: 'flex:1', 'aria-pressed': String(v === detail), onclick: e => { detail = v; auto = true; for (const b of kind.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); update(); } }, l)));
+  const frameInfo = h('small', {}, 'Die App zeichnet den Rahmen maschengenau um dein Bild.');
+  const frames = h('div', { class: 'pick', role: 'group', 'aria-label': 'Rahmen' }, [['none', 'Ohne'], ['lines', 'Linien'], ['stars', 'Sterne'], ['hearts', 'Herzen'], ['flowers', 'Blumen'], ['zigzag', 'Zacken']].map(([v, l]) =>
+    h('button', { style: 'flex:1', 'aria-pressed': String(v === frame), onclick: e => {
+      const was = frame; frame = v; for (const b of frames.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+      if (was === 'none' && v !== 'none' && !manual) { const c = innerCrop(src, crop); if (c) { Object.assign(crop, c); frameInfo.textContent = 'Dein Bild hatte schon einen Rahmen. Er wurde abgeschnitten und durch den gezeichneten ersetzt.'; } }
+      if (v === 'none' && was !== 'none' && !manual) { Object.assign(crop, autoCrop(src)); frameInfo.textContent = 'Die App zeichnet den Rahmen maschengenau um dein Bild.'; }
+      if (v !== 'none' && +w.i.value < 150) w.i.value = 150;
+      if (!keep.checked) keep.checked = true; ratio('w'); update();
+    } }, l)));
   const d = sheet('Vorlage aus Bild',
-    h('small', {}, 'Zuschnitt: Ecken ziehen oder Rahmen verschieben'), cc,
-    h('button', { onclick: () => { Object.assign(crop, { x: 0, y: 0, w: src.w, h: src.h }); ratio(); update(); } }, 'Ganzes Bild'),
+    h('small', {}, 'Dein Bild'), cc,
+    h('button', { class: 'primary', id: 'cropBtn', style: 'width:100%;margin-bottom:8px', onclick: () => dlgCrop(src, crop, c => { Object.assign(crop, c); manual = true; ratio(); update(); }) }, 'Bild zuschneiden'),
     h('div', { class: 'live' }, h('small', {}, 'Vorschau, so wie gehäkelt'), pc),
-    h('h3', {}, 'Zielgröße'), h('div', { class: 'two' }, w.el, hh.el), h('label', { class: 'check' }, keep, 'Seitenverhältnis beibehalten'),
+    h('h3', {}, 'Rahmen'), frames, h('p', { style: 'margin:6px 0 0' }, frameInfo),
+    h('h3', {}, 'Zielgröße'), h('div', { class: 'two' }, w.el, hh.el), h('div', { class: 'seg', role: 'group', 'aria-label': 'Breite wählen', style: 'margin-bottom:6px' }, [150, 200, 300, 400].map(n => h('button', { style: 'flex:1', onclick: () => { w.i.value = n; if (!keep.checked) { keep.checked = true; } ratio('w'); update(); } }, String(n)))),
+    h('label', { class: 'check' }, keep, 'Seitenverhältnis beibehalten'),
     h('h3', {}, 'Umwandlung'), kind, h('p', { style: 'margin:6px 0 0' }, h('small', {}, '„Flächen“ passt für Logos, Silhouetten und klare Motive, „Foto-Details“ für Fotos mit Schatten.')),
     h('h3', {}, 'Schwellenwert: ', thrL), thr, h('small', {}, 'Höher: mehr Farbe A (dunkel). Niedriger: mehr Farbe B (hell).'),
     h('div', {}, h('button', { onclick: () => { auto = true; update(); } }, 'Automatisch')),
@@ -1075,29 +1764,12 @@ function dlgImage(src, name) {
     h('label', { class: 'check' }, fix, 'Nicht häkelbare Stellen korrigieren'),
     msg, h('label', { class: 'check' }, mark, 'Geänderte Stellen rot markieren'),
     h('div', { class: 'acts stick' }, add, use));
-  const maxW = Math.min(d.clientWidth - 32, 520), maxH = innerHeight * .3, k = Math.min(maxW / src.w, maxH / src.h);
-  cc.style.width = src.w * k + 'px'; cc.style.height = src.h * k + 'px'; cc.width = Math.round(src.w * k * 2); cc.height = Math.round(src.h * k * 2);
-  let drag = null;
-  cc.addEventListener('pointerdown', e => {
-    const b = cc.getBoundingClientRect(), x = (e.clientX - b.left) / k, y = (e.clientY - b.top) / k, R = 34 / k;
-    const hit = [[0, 0], [1, 0], [0, 1], [1, 1]].map(c => ({ c, d: Math.hypot(x - crop.x - c[0] * crop.w, y - crop.y - c[1] * crop.h) })).sort((a, z) => a.d - z.d)[0];
-    drag = { x, y, o: { ...crop }, c: hit.d < R ? hit.c : null }; cc.setPointerCapture(e.pointerId);
-  });
-  cc.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const b = cc.getBoundingClientRect(), dx = (e.clientX - b.left) / k - drag.x, dy = (e.clientY - b.top) / k - drag.y, o = drag.o, mi = Math.min(8, src.w, src.h);
-    if (drag.c) {
-      let l = o.x, t = o.y, r = o.x + o.w, u = o.y + o.h;
-      if (drag.c[0]) r = clamp(r + dx, l + mi, src.w); else l = clamp(l + dx, 0, r - mi);
-      if (drag.c[1]) u = clamp(u + dy, t + mi, src.h); else t = clamp(t + dy, 0, u - mi);
-      l = Math.round(l); t = Math.round(t); Object.assign(crop, { x: l, y: t, w: Math.round(r) - l, h: Math.round(u) - t });
-    } else { crop.x = Math.round(clamp(o.x + dx, 0, src.w - o.w)); crop.y = Math.round(clamp(o.y + dy, 0, src.h - o.h)); }
-    ratio(); update();
-  });
-  cc.addEventListener('pointerup', () => drag = null); cc.addEventListener('pointercancel', () => drag = null);
   w.i.addEventListener('input', () => { ratio('w'); update(); }); hh.i.addEventListener('input', () => { ratio('h'); update(); });
-  keep.addEventListener('change', () => { ratio(); update(); }); thr.addEventListener('input', () => { auto = false; update(); }); for (const i of [inv, mark, spots, smooth, fix]) i.addEventListener('input', update);
-  if (!small) ratio(); calc();
+  for (const f of [w, hh]) f.i.addEventListener('change', () => { if (okDim(w, hh)) [w.i.value, hh.i.value] = fit(+w.i.value, +hh.i.value); });
+  keep.addEventListener('change', () => { ratio(); update(); }); thr.addEventListener('input', () => { auto = false; update(); }); for (const i of [inv, spots, smooth, fix]) i.addEventListener('input', update);
+  mark.addEventListener('input', () => last && drawPreview(pc, last.r, last.W, last.H, mark.checked, 27));
+  d.addEventListener('close', () => worker.stop());
+  if (!small || crop.w !== src.w || crop.h !== src.h) ratio(); calc();
 }
 
 /* ============ Installation und Offline-Start ============ */
@@ -1112,7 +1784,12 @@ $('mTrack').onclick = () => setMode('track'); $('mEdit').onclick = () => setMode
 $('zIn').onclick = () => zoomAt(1.5, undefined, undefined, true); $('zOut').onclick = () => zoomAt(1 / 1.5, undefined, undefined, true);
 $('zFit').onclick = () => moveTo({ s: Math.min(fitScale(), 36), x: 0, y: 0 });
 $('jump').onclick = dlgJump; $('noteBtn').onclick = dlgNote;
-$('next').onclick = () => go(P.done + 1); $('back').onclick = () => go(P.done - 1);
+$('next').onclick = stepNext; $('back').onclick = stepBack;
+$('cntBtn').onclick = () => { meta.count = !meta.count; P.seg = 0; ui(); toCurrent(); save(P); if (meta.say) say(false); };
+$('sayBtn').onclick = toggleSay; $('clkBtn').onclick = toggleClock; $('text').addEventListener('click', () => say(true));
+$('tool').onclick = dlgTool; $('ink').onclick = () => { pen.ink = 1 - pen.ink; updateTools(); };
+$('sel').onclick = () => { const on = pen.tool !== 'sel'; setTool(on ? 'sel' : 'x'); if (on) toast('Mit einem Finger einen Bereich aufziehen.'); };
+$('paste').onclick = () => { const on = pen.tool !== 'paste'; setTool(on ? 'paste' : 'x'); if (on) toast('Auf die Stelle tippen, wo die Mitte hin soll.'); };
 $('undo').onclick = () => step(hist, redoHist, true); $('redo').onclick = () => step(redoHist, hist, false);
 $('fix').onclick = dlgFix; $('warn').onclick = dlgWarn; $('size').onclick = dlgSize; $('image').onclick = startImage;
 ['A', 'B'].forEach((k, n) => $('col' + k).addEventListener('input', e => { P.colors[n] = e.target.value; changed(); }));
@@ -1120,6 +1797,7 @@ $('retry').onclick = () => { dirty.add(P); pump(); }; $('rescue').onclick = () =
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 addEventListener('beforeunload', e => { if (saveErr) e.preventDefault(); });
 document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden') { if (clock) { flushTime(); save(P); } hush(); } else if (clock) clock = Date.now();
   wake();
   if (document.visibilityState !== 'visible' || saveErr || dirty.size || pumping || !P || document.querySelector('dialog')) return;
   /* Stand aus einem anderen Tab übernehmen */
