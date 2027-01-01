@@ -162,7 +162,7 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
     <div class="tools">
       <button id="undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Rückgängig</button>
       <button id="redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg>Wiederholen</button>
-      <button id="symb"><svg class="i" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>X-Symbole</button>
+      <button id="fix"><svg class="i" viewBox="0 0 24 24"><path d="m4 20 11-11M15 4v3M20 9h-3M18.5 5.5l-2 2M9 4v2M20 15h-2M4 12l8 8"/></svg>Korrigieren</button>
       <button id="warn"><b>0</b><span>Warnungen</span></button>
       <label><i class="sw" id="swA"></i>Farbe A<input type="color" id="colA" aria-label="Farbe A"></label>
       <label><i class="sw" id="swB"></i>Farbe B<input type="color" id="colB" aria-label="Farbe B"></label>
@@ -256,6 +256,73 @@ function convert(want, W, H) {
     if (why) { n[why]++; skip[i] = 1; } else g[i + W] = 1;
   }
   return { g, skip, n, total: n.edge + n.first + n.top + n.stack };
+}
+
+/* Wunschbild so anpassen, dass es vollständig häkelbar ist.
+   Regel: In einer Spalte dürfen nie zwei Kästchen übereinander von ihrer Reihenfarbe abweichen.
+   Jede Spalte wird optimal gelöst (kleinste Abweichung), Nachbarspalten ziehen sich an, damit Konturen
+   durchgehen. Dünne Linien zählen mehr: Sie werden eher verdickt als unterbrochen. */
+function makeCraftable(want, W, H) {
+  const N = W * H, out = new Uint8Array(N), wt = new Float32Array(N).fill(1), JOIN = .6;
+  for (let r = 1; r <= H; r++) out[(r - 1) * W] = out[r * W - 1] = rowIsA(r) ? 1 : 0;
+  for (let c = 1; c < W - 1; c++) for (let r = 0; r < H;) {
+    let e = r; while (e + 1 < H && want[(e + 1) * W + c] === want[r * W + c]) e++;
+    const n = e - r + 1, v = n < 3 ? 12 : n === 3 ? 1.3 : 1;
+    if (v > 1) for (let q = r; q <= e; q++) wt[q * W + c] = v;
+    r = e + 1;
+  }
+  /* steile dünne Linien ebenso schützen */
+  for (let r = 0; r < H; r++) for (let c = 1; c < W - 1;) {
+    let e = c; while (e + 1 < W - 1 && want[r * W + e + 1] === want[r * W + c]) e++;
+    if (e - c < 2 && c > 1 && e < W - 2) for (let q = c; q <= e; q++) wt[r * W + q] = 12;
+    c = e + 1;
+  }
+  const from = new Uint8Array(H);
+  const column = (c, right, left) => {
+    let d0 = 0, d1 = Infinity;
+    for (let r = 0; r < H; r++) {
+      const i = r * W + c, nat = r % 2 === 0 ? 1 : 0, w = want[i];
+      let u0 = w === nat ? 0 : wt[i], u1 = w === nat ? wt[i] : 0;
+      if (right && want[i - 1] === w) { if (out[i - 1] === nat) u1 += JOIN; else u0 += JOIN; }
+      if (left && want[i + 1] === w) { if (out[i + 1] === nat) u1 += JOIN; else u0 += JOIN; }
+      from[r] = d1 < d0 ? 1 : 0;
+      const n0 = Math.min(d0, d1) + u0, n1 = r === 0 || r === H - 1 ? Infinity : d0 + u1;
+      d0 = n0; d1 = n1;
+    }
+    for (let r = H - 1, dev = 0; r >= 0; r--) {
+      out[r * W + c] = (r % 2 === 0 ? 1 : 0) ^ dev;
+      dev = dev ? 0 : from[r];
+    }
+  };
+  for (let c = 1; c < W - 1; c++) column(c, c > 1, false);
+  for (let k = 0; k < 2; k++) { for (let c = W - 2; c > 0; c--) column(c, c > 1, c < W - 2); for (let c = 1; c < W - 1; c++) column(c, c > 1, c < W - 2); }
+  return out;
+}
+/* Einzelne Zacken und Kerben an Konturen entfernen */
+function smoothEdges(want, W, H) {
+  const out = want.slice();
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, v = want[i];
+    const u = want[i + W] === v, d = want[i - W] === v, l = want[i + 1] === v, r = want[i - 1] === v;
+    if (u + d + l + r !== 1) continue;
+    /* nur, wenn die Zacke auf einer geraden Kante sitzt, Linienenden bleiben */
+    const a = u || d ? (u ? i + W : i - W) : (l ? i + 1 : i - 1), s = u || d ? 1 : W;
+    if (want[a - s] === v && want[a + s] === v) out[i] = 1 - v;
+  }
+  return out;
+}
+const SPOTS = [0, 5, 12, 30, 80, 200], SPOTNAME = ['aus', 'sehr klein', 'klein', 'mittel', 'groß', 'sehr groß'];
+/* Bild säubern und häkelbar machen. diff: gegenüber raw geänderte Kästchen ohne Randmaschen */
+function refine(raw, W, H, spots, smooth, fix) {
+  let w = raw;
+  if (spots) w = despeckle(w.slice(), W, H, SPOTS[spots]);
+  if (smooth) w = smoothEdges(w, W, H);
+  if (!fix) return { ...convert(w, W, H), diff: 0 };
+  let o = makeCraftable(w, W, H);
+  if (spots) { const t = despeckle(o.slice(), W, H, SPOTS[spots]); o = makeCraftable(t, W, H); }
+  const res = convert(o, W, H), skip = new Uint8Array(W * H); let diff = 0;
+  for (let i = 0; i < o.length; i++) if (o[i] !== raw[i] && i % W && i % W !== W - 1) { skip[i] = 1; diff++; }
+  return { g: res.g, skip, n: res.n, total: res.total, diff };
 }
 
 function resized(p, W, H) {
@@ -600,7 +667,6 @@ function ui() {
     }
   }
   $('undo').disabled = !hist.length; $('redo').disabled = !redoHist.length;
-  $('symb').setAttribute('aria-pressed', meta.showX);
   $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
   ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
@@ -722,6 +788,7 @@ function dlgHelp() {
     ['Farben', 'Ungerade Reihen in Farbe A, gerade Reihen in Farbe B. Ein X überdeckt das Kästchen darunter.'],
     ['Chart', 'Mit einem Finger verschieben, mit zwei Fingern zoomen. Im Modus „Häkeln“ ist das Chart gesperrt.'],
     ['Vorlage aus Bild', 'Im Menü „Vorlage aus Bild“ wählen, dann ein Foto oder eine Grafik. Die App wandelt es in zwei Farben um. Kontrastreiche Motive mit ruhigem Hintergrund gelingen am besten.'],
+    ['Korrigieren', 'Im Modus „Bearbeiten“ macht „Korrigieren“ das ganze Muster häkelbar und entfernt auf Wunsch Flecken. Konturen werden dabei um höchstens wenige Reihen verschoben, nicht unterbrochen. Die äußerste Masche links und rechts wechselt immer die Farbe, weil dort kein Stäbchen möglich ist.'],
     ['Markierungen', 'Gelb: aktuelle Reihe. Strich neben der Reihennummer: Reihe mit Notiz. Rot: nicht häkelbar.'],
     ['Sicherung', 'Die Projekte liegen nur in diesem Browser. Beim Löschen der Websitedaten gehen sie verloren, deshalb regelmäßig „Alle sichern“ nutzen.']
   ].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
@@ -739,10 +806,32 @@ function dlgNote() {
 }
 function dlgWarn() {
   if (!errCount) return toast('Keine Warnungen. Das Muster ist häkelbar.');
-  const d = sheet(`Warnungen (${errCount})`, h('div', { class: 'list' }, findErrors(P.grid, P.W, P.H, 200).slice(0, 200).map(e => h('button', { onclick: () => {
+  const d = sheet(`Warnungen (${errCount})`, h('button', { class: 'primary', style: 'width:100%;margin-bottom:10px', onclick: () => { d.close(); dlgFix(); } }, 'Alle automatisch korrigieren'), h('div', { class: 'list' }, findErrors(P.grid, P.W, P.H, 200).slice(0, 200).map(e => h('button', { onclick: () => {
     d.close(); centerOn(e.r, e.c, Math.max(V.s, 26)); flash = e; setTimeout(() => { if (flash === e) { flash = null; draw(); } }, 1800);
   } }, e.kind === 'low' ? `Reihe ${e.r}, Masche ${e.c}` : `Reihe ${e.r} und ${e.r + 1}, Masche ${e.c}`, h('br'), h('small', {}, e.kind === 'low' ? 'Stäbchen in Reihe 1 oder 2 nicht möglich' : 'Zwei X direkt übereinander')))),
     errCount > 200 ? h('p', {}, `und ${errCount - 200} weitere. Nach dem Korrigieren rücken sie nach.`) : null);
+}
+/* Fertiges Chart nachträglich säubern und häkelbar machen */
+function dlgFix() {
+  const { W, H, grid } = P, raw = new Uint8Array(W * H);
+  for (let r = 1; r <= H; r++) for (let c = 1; c <= W; c++) raw[(r - 1) * W + c - 1] = shownIsA(grid, W, H, r, c) ? 1 : 0;
+  const spots = h('input', { type: 'range', min: 0, max: 5, value: 0, 'aria-label': 'Flecken entfernen' }), spotL = h('b', {}), smooth = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox' });
+  const pc = h('canvas', { id: 'fixCv', class: 'cv', style: 'image-rendering:pixelated' }), msg = h('p', { role: 'status', id: 'fixMsg' });
+  let res, t = 0;
+  const calc = () => {
+    spotL.textContent = SPOTNAME[spots.value];
+    res = refine(raw, W, H, +spots.value, smooth.checked, true); drawPreview(pc, res, W, H, mark.checked, 34);
+    const same = res.g.every((v, i) => v === grid[i]); ok.disabled = same;
+    msg.textContent = (errCount ? `${errCount} ${errCount === 1 ? 'Warnung wird' : 'Warnungen werden'} behoben. ` : 'Das Muster ist bereits häkelbar. ') + (res.diff ? `${res.diff} Kästchen ändern sich.` : same ? 'Mit den Reglern lässt es sich weiter beruhigen.' : 'Das Bild bleibt gleich.');
+  };
+  const later = () => { clearTimeout(t); t = setTimeout(calc, W * H > 2e5 ? 120 : 16); };
+  const ok = h('button', { class: 'primary', onclick: () => { clearTimeout(t); calc(); d.close(); if (!ok.disabled) { const v = { ...V }; replaceChart(W, H, res.g); moveTo(v, true); toast('Korrigiert. „Rückgängig“ stellt den alten Stand wieder her.'); } } }, 'Übernehmen');
+  for (const i of [spots, smooth, mark]) i.addEventListener('input', later);
+  const d = sheet('Muster korrigieren', h('div', { class: 'live' }, h('small', {}, 'Vorschau, so wie gehäkelt'), pc), msg,
+    h('h3', {}, 'Flecken entfernen: ', spotL), spots, h('label', { class: 'check' }, smooth, 'Konturen glätten'), h('label', { class: 'check' }, mark, 'Geänderte Stellen rot markieren'),
+    P.done ? h('p', {}, h('small', {}, `Achtung: Auch die ${P.done} schon gehäkelten Reihen können sich ändern. Mit der Markierung siehst du, wo.`)) : null,
+    h('div', { class: 'acts stick' }, ok));
+  calc();
 }
 function dlgSize() {
   const w = dim('Breite (Maschen)', P.W), hh = dim('Höhe (Reihen)', P.H);
@@ -924,11 +1013,20 @@ async function startImage() {
   let src; try { src = await readImage(f); } catch (e) { return ask('Bild nicht lesbar', 'Dieses Bildformat kann der Browser nicht öffnen. Bitte ein JPG- oder PNG-Bild wählen.', [{ label: 'Schließen', value: 1 }]); }
   dlgImage(src, f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Bildvorlage');
 }
+function drawPreview(pc, res, W, H, marks, maxH) {
+  const t = document.createElement('canvas'); paintBitmap(t, res.g, W, H, P.colors);
+  const k = clamp(Math.floor(900 / Math.max(W, H)), 1, 24), m = k > 5 ? k * .25 : 0; pc.width = W * k; pc.height = H * k;
+  pc.style.width = `min(100%, ${maxH * W / H}dvh)`;
+  const x = pc.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * k, H * k);
+  if (!marks) return;
+  x.fillStyle = '#e5261a';
+  for (let i = 0; i < res.skip.length; i++) if (res.skip[i]) x.fillRect((W - 1 - i % W) * k + m, (H - 1 - Math.floor(i / W)) * k + m, k - 2 * m, k - 2 * m);
+}
 function dlgImage(src, name) {
   const crop = { x: 0, y: 0, w: src.w, h: src.h }, small = src.w <= 300 && src.h <= 300 && src.w >= MIN && src.h >= MIN;
   let res = null, W = 0, H = 0, q = false, detail = false, auto = true;
   const w = dim('Breite (Maschen)', small ? src.w : 80), hh = dim('Höhe (Reihen)', small ? src.h : 80);
-  const keep = h('input', { type: 'checkbox', checked: true }), inv = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox', checked: true }), clean = h('input', { type: 'checkbox', checked: !small });
+  const keep = h('input', { type: 'checkbox', checked: true }), inv = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox' }), spots = h('input', { type: 'range', min: 0, max: 5, value: small ? 0 : 2, 'aria-label': 'Flecken entfernen' }), spotL = h('b', {}), smooth = h('input', { type: 'checkbox', checked: !small }), fix = h('input', { type: 'checkbox', checked: true, id: 'fixBox' });
   const thr = h('input', { type: 'range', min: 1, max: 255, value: 128, 'aria-label': 'Schwellenwert' }), thrL = h('b', {}, '128');
   const cc = h('canvas', { id: 'cropCv', class: 'cv' }), pc = h('canvas', { id: 'prevCv', class: 'cv' }), msg = h('p', { id: 'imgMsg', role: 'status' });
   const ratio = from => { if (!keep.checked) return; if (from === 'h') w.i.value = clamp(Math.round(hh.i.value * crop.w / crop.h), MIN, MAX); else hh.i.value = clamp(Math.round(w.i.value * crop.h / crop.w), MIN, MAX); };
@@ -949,14 +1047,11 @@ function dlgImage(src, name) {
     if (auto) thr.value = detail ? 128 : autoThreshold(cells);
     thrL.textContent = thr.value + (auto ? ' (automatisch)' : '');
     const want = toWant(cells, W, H, +thr.value, inv.checked, detail);
-    res = convert(clean.checked ? despeckle(want, W, H, 5) : want, W, H);
-    const t = document.createElement('canvas'); paintBitmap(t, res.g, W, H, P.colors);
-    const k = clamp(Math.floor(900 / Math.max(W, H)), 1, 24); pc.width = W * k; pc.height = H * k;
-    pc.style.width = `min(100%, ${27 * W / H}dvh)`;
-    const x = pc.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * k, H * k);
-    if (mark.checked) { x.fillStyle = '#e5261a'; const m = k > 5 ? k * .25 : 0; for (let i = 0; i < res.skip.length; i++) if (res.skip[i]) x.fillRect((W - 1 - i % W) * k + m, (H - 1 - Math.floor(i / W)) * k + m, k - 2 * m, k - 2 * m); }
+    spotL.textContent = SPOTNAME[spots.value];
+    res = refine(want, W, H, +spots.value, smooth.checked, fix.checked);
+    drawPreview(pc, res, W, H, mark.checked, 27);
     const n = res.n, why = [[n.edge, 'am Rand'], [n.first, 'in Reihe 1'], [n.top, 'in der obersten Reihe'], [n.stack, 'wegen X übereinander']].filter(v => v[0]).map(v => `${v[0]} ${v[1]}`);
-    msg.textContent = res.total ? `${res.total} von ${W * H} Kästchen sind nicht wie im Bild häkelbar und werden ausgelassen: ${why.join(', ')}.` : 'Alle Kästchen sind wie im Bild häkelbar.';
+    msg.textContent = fix.checked ? `Komplett häkelbar. ${res.diff} von ${W * H} Kästchen wurden dafür und für ein ruhigeres Bild angepasst.` : res.total ? `${res.total} von ${W * H} Kästchen sind nicht wie im Bild häkelbar und werden ausgelassen: ${why.join(', ')}.` : 'Alle Kästchen sind wie im Bild häkelbar.';
   };
   const use = h('button', { onclick: async () => {
     const r = res, lostN = Object.keys(P.notes).filter(k => +k > H).length;
@@ -974,8 +1069,11 @@ function dlgImage(src, name) {
     h('h3', {}, 'Umwandlung'), kind, h('p', { style: 'margin:6px 0 0' }, h('small', {}, '„Flächen“ passt für Logos, Silhouetten und klare Motive, „Foto-Details“ für Fotos mit Schatten.')),
     h('h3', {}, 'Schwellenwert: ', thrL), thr, h('small', {}, 'Höher: mehr Farbe A (dunkel). Niedriger: mehr Farbe B (hell).'),
     h('div', {}, h('button', { onclick: () => { auto = true; update(); } }, 'Automatisch')),
-    h('label', { class: 'check' }, inv, 'Hell und Dunkel tauschen'), h('label', { class: 'check' }, clean, 'Kleine Flecken entfernen'),
-    msg, h('label', { class: 'check' }, mark, 'Nicht häkelbare Stellen rot markieren'),
+    h('label', { class: 'check' }, inv, 'Hell und Dunkel tauschen'), 
+    h('h3', {}, 'Flecken entfernen: ', spotL), spots,
+    h('label', { class: 'check' }, smooth, 'Konturen glätten'),
+    h('label', { class: 'check' }, fix, 'Nicht häkelbare Stellen korrigieren'),
+    msg, h('label', { class: 'check' }, mark, 'Geänderte Stellen rot markieren'),
     h('div', { class: 'acts stick' }, add, use));
   const maxW = Math.min(d.clientWidth - 32, 520), maxH = innerHeight * .3, k = Math.min(maxW / src.w, maxH / src.h);
   cc.style.width = src.w * k + 'px'; cc.style.height = src.h * k + 'px'; cc.width = Math.round(src.w * k * 2); cc.height = Math.round(src.h * k * 2);
@@ -998,7 +1096,7 @@ function dlgImage(src, name) {
   });
   cc.addEventListener('pointerup', () => drag = null); cc.addEventListener('pointercancel', () => drag = null);
   w.i.addEventListener('input', () => { ratio('w'); update(); }); hh.i.addEventListener('input', () => { ratio('h'); update(); });
-  keep.addEventListener('change', () => { ratio(); update(); }); thr.addEventListener('input', () => { auto = false; update(); }); for (const i of [inv, mark, clean]) i.addEventListener('input', update);
+  keep.addEventListener('change', () => { ratio(); update(); }); thr.addEventListener('input', () => { auto = false; update(); }); for (const i of [inv, mark, spots, smooth, fix]) i.addEventListener('input', update);
   if (!small) ratio(); calc();
 }
 
@@ -1016,7 +1114,7 @@ $('zFit').onclick = () => moveTo({ s: Math.min(fitScale(), 36), x: 0, y: 0 });
 $('jump').onclick = dlgJump; $('noteBtn').onclick = dlgNote;
 $('next').onclick = () => go(P.done + 1); $('back').onclick = () => go(P.done - 1);
 $('undo').onclick = () => step(hist, redoHist, true); $('redo').onclick = () => step(redoHist, hist, false);
-$('symb').onclick = toggleX; $('warn').onclick = dlgWarn; $('size').onclick = dlgSize; $('image').onclick = startImage;
+$('fix').onclick = dlgFix; $('warn').onclick = dlgWarn; $('size').onclick = dlgSize; $('image').onclick = startImage;
 ['A', 'B'].forEach((k, n) => $('col' + k).addEventListener('input', e => { P.colors[n] = e.target.value; changed(); }));
 $('retry').onclick = () => { dirty.add(P); pump(); }; $('rescue').onclick = () => dlgBackup(P, true);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
