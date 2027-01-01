@@ -50,6 +50,8 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 #banner:not([hidden])~#remind{display:none}
 #stage{position:relative;min-height:0;overflow:hidden}
 #chart{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#undos{position:absolute;right:42px;top:6px;display:flex;gap:4px}#undos[hidden],#undos [hidden]{display:none}
+#undos button{display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:14px;background:var(--surface);border:1px solid var(--line)}#undos #redoTop{padding:0;justify-content:center}
 #zoom{position:absolute;left:6px;top:6px;display:grid;gap:4px}
 #zoom button{padding:0;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line)}
 #toast{position:absolute;left:10px;right:44px;bottom:30px;pointer-events:none;opacity:0;transition:opacity .15s;background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 12px;font-size:14px}
@@ -84,6 +86,10 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 .pick button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
 #bar{height:5px;background:var(--raised);border-radius:3px;margin:4px 0 6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
+#speed{display:grid;grid-template-columns:1fr minmax(96px,1fr) 1fr;gap:6px;align-items:center;margin-bottom:5px}
+#speed[hidden]{display:none}
+#speed button{padding:0 4px;font-size:14px;min-height:44px}
+#speed span{text-align:center;line-height:1.15;font-size:14px}#speed small{display:block;font-size:12px}
 #text{height:clamp(84px,15dvh,160px);overflow-y:auto;font-size:18px;line-height:1.5;overscroll-behavior:contain;padding:0 4px}
 #text p{margin:0}
 #text .stb{font-weight:700;color:var(--accent)}
@@ -155,6 +161,14 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
   header,#banner,#remind{grid-column:1/-1}
   .panel{grid-row:3;border-top:0;border-left:1px solid var(--line)}
   #text{height:calc(100dvh - 276px)}
+  #speed:not([hidden])+#text{height:calc(100dvh - 325px)}
+}
+@media(min-width:560px) and (max-height:500px){
+  #speed:not([hidden]){position:fixed;left:8px;bottom:28px;width:300px;margin:0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;z-index:2}
+  #speed:not([hidden])+#text{height:calc(100dvh - 276px)}
+  #app:has(#speed:not([hidden])) #toast{bottom:62px}
+}
+@media(min-width:800px),(min-width:560px) and (max-height:500px){
   dialog{margin:auto;border-radius:18px}
 }
 </style>
@@ -177,6 +191,10 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
       <button id="zOut" aria-label="Verkleinern"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button id="zFit" aria-label="Ganzes Chart zeigen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
+    <div id="undos" hidden>
+      <button id="redoTop" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button id="undoTop"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Rückgängig</button>
+    </div>
     <div id="toast" role="status"></div>
   </main>
   <section id="track" class="panel">
@@ -191,6 +209,7 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
       <button id="sayBtn">Vorlesen</button>
       <button id="clkBtn" aria-label="Arbeitszeit starten oder anhalten">Zeit</button>
     </div>
+    <div id="speed" role="group" aria-label="Tempo beim Vorlesen" hidden><button id="slower">Langsamer</button><span role="status"><small>Tempo</small><b id="speedNow"></b></span><button id="faster">Schneller</button></div>
     <div id="text" tabindex="0" aria-live="polite"></div>
     <div class="nav"><button id="back">Zurück</button><button id="next" class="primary">Weiter</button></div>
   </section>
@@ -671,7 +690,7 @@ async function write(puts, dels = [], withMeta = true) {
   await end;
 }
 let deadIds = new Set();
-function save(p) { if (p) { p.updated = Date.now(); dirty.add(p); } else dirty.add(null); pump(); }
+function save(p) { record(); if (p) { p.updated = Date.now(); dirty.add(p); } else dirty.add(null); pump(); }
 async function pump() {
   if (pumping) return;
   pumping = true;
@@ -935,7 +954,37 @@ function tapAt(px, py) {
 }
 
 /* ============ Bearbeiten ============ */
-function push(op) { hist.push(op); if (hist.length > 300) hist.shift(); redoHist = [];
+/* Alles außer dem Chart, was sich zurücknehmen lässt: Stand, Notizen, Farben, Einstellungen */
+const SETS = ['look', 'theme', 'left', 'chunk', 'check', 'coach', 'count'], HELD = ['done', 'seg', 'notes', 'border', 'gauge', 'name', 'colors', 'checked'];
+let base = null;
+const light = () => JSON.stringify({ id: P.id, p: Object.fromEntries(HELD.map(k => [k, P[k] ?? null])), m: Object.fromEntries(SETS.map(k => [k, meta[k] ?? null])) });
+/* Bei jedem Speichern mit dem letzten Stand vergleichen und Änderungen in den Verlauf legen */
+function record() {
+  if (!P) return; const now = light(), old = base; base = now; if (!old || old === now) return;
+  const a = JSON.parse(old), b = JSON.parse(now); if (a.id !== b.id) return;
+  const diff = (x, y) => Object.keys(y).filter(k => JSON.stringify(x[k]) !== JSON.stringify(y[k])), k = [...diff(a.m, b.m), ...diff(a.p, b.p).filter(q => q !== 'checked')][0]; if (!k) return;
+  const label = k === 'done' ? b.p.done === a.p.done + 1 ? `Reihe ${b.p.done} fertig` : `Wechsel zu Reihe ${Math.min(b.p.done + 1, P.H)}` : { seg: 'Abschnitt', notes: 'Notiz', border: 'Doppelrand', gauge: 'Maschenprobe', name: 'Projektname', colors: 'Garnfarbe', look: 'Farben der App', theme: 'Darstellung', left: 'Häkelhand', count: 'Abschnitte', chunk: 'Abschnitte teilen', check: 'Nachzählen', coach: 'Starthilfe' }[k];
+  const last = hist[hist.length - 1], t = Date.now();
+  /* Beim Ziehen am Farbwähler nur einen Schritt merken */
+  if (last && last.b && last.label === label && (k === 'colors' || k === 'look') && t - last.t < 1200) { last.b = now; last.t = t; redoHist = []; }
+  else { hist.push({ a: old, b: now, label, t }); if (hist.length > 500) hist.shift(); redoHist = []; }
+  undoButtons();
+}
+function applyLight(s) {
+  const q = JSON.parse(s), moved = P.done !== q.p.done || P.seg !== q.p.seg;
+  for (const k of HELD) P[k] = q.p[k]; for (const k of SETS) meta[k] = q.m[k];
+  P.done = clamp(P.done, 0, P.H); hush(); applyTheme(); rebuild(); ui(); if (moved || meta.mode === 'track') toCurrent(); base = light(); save(P); if (moved && meta.mode === 'track') say(true);
+}
+function undoButtons() {
+  $('undo').disabled = !hist.length; $('redo').disabled = !redoHist.length;
+  $('undos').hidden = meta.mode !== 'track' || !hist.length && !redoHist.length; $('undoTop').hidden = !hist.length; $('redoTop').hidden = !redoHist.length;
+}
+function doUndo(back) {
+  const op = (back ? hist : redoHist).at(-1); if (!op) return;
+  const name = op.label || (op.del ? `„${op.del.name}“ gelöscht` : op.before ? 'Größe oder ganzes Chart' : 'Änderung am Chart');
+  back ? step(hist, redoHist, true) : step(redoHist, hist, false); toast(`${back ? 'Zurückgenommen' : 'Wiederholt'}: ${name}`);
+}
+function push(op) { op.s0 = P.seg; if (meta.count && P.seg) section(); op.s1 = P.seg; base = light(); hist.push(op); if (hist.length > 500) hist.shift(); redoHist = [];
   /* Ganze Charts im Verlauf auf etwa 60 MB begrenzen */
   for (let n = hist.length - 1, mem = 0; n >= 0; n--) { if (hist[n].before) mem += hist[n].before.grid.length + hist[n].after.grid.length; if (mem > 6e7) { hist.splice(0, n + 1); break; } }
 }
@@ -964,10 +1013,12 @@ function replaceChart(W, H, grid) {
 }
 function step(from, to, back) {
   const op = from.pop(); if (!op) return;
+  if (op.del) { all.set(op.del.id, op.del); deadIds.delete(op.del.id); if (op.made && all.size > 1) { all.delete(op.made.id); dirty.delete(op.made); deadIds.add(op.made.id); } save(op.del); if (op.cur) { openProject(op.del); save(null); } return undoButtons(); }
+  if (op.b) { to.push(op); return applyLight(back ? op.a : op.b); }
   if (op.before) { back ? applySnap(op.before, op.after) : applySnap(op.after, op.before); }
   else if (op.list) for (const i of op.list) P.grid[i] ^= 1;
   else P.grid[op.i] ^= 1;
-  to.push(op); changed(op.i); if (op.before) initialView();
+  P.seg = back ? op.s0 : op.s1; to.push(op); base = light(); changed(op.i); if (op.before) initialView();
 }
 function changed(i) { if (i >= 0) repaintAt(i); else rebuild(); ui(); save(P); }
 
@@ -985,6 +1036,7 @@ function ui() {
     $('pct').textContent = pct + ' %'; $('bar').firstElementChild.style.width = P.done / H * 100 + '%';
     const note = P.notes[cur];
     $('noteBtn').classList.toggle('has', !!note); $('noteBtn').disabled = fin;
+    $('speed').hidden = !meta.say; $('speedNow').textContent = rateWord(sayRate()); $('slower').disabled = sayRate() < .505; $('faster').disabled = sayRate() > 1.495;
     for (const [id, on] of [['cntBtn', meta.count], ['sayBtn', meta.say], ['clkBtn', clock]]) { $(id).classList.toggle('has', !!on); $(id).setAttribute('aria-pressed', String(!!on)); }
     showClock();
     $('back').disabled = !P.done && !(meta.count && P.seg); $('next').disabled = fin;
@@ -993,7 +1045,7 @@ function ui() {
     else {
       const tip = meta.count && P.seg ? null : coachTip(cur);
       if (countDue()) box.append(card(`Zähl kurz nach: ${P.W} Maschen?`, [['Stimmt', () => { P.checked = P.done; ui(); save(P); }, true], ['Nein', dlgCount]]));
-      if (tip) box.append(card(tip.short, [['Zeigen', () => dlgCoach(cur), true]]));
+      else if (tip) box.append(card(tip.short, [['Zeigen', () => dlgCoach(cur), true]]));
       if (note) box.append(h('p', { class: 'note' }, note));
       const runs = rowRuns(P.grid, P.W, cur), p = h('p', { id: 'instr' });
       if (meta.count) {
@@ -1012,7 +1064,7 @@ function ui() {
     }
   }
   $('next').textContent = 'Weiter'; updateTools();
-  $('undo').disabled = !hist.length; $('redo').disabled = !redoHist.length;
+  undoButtons();
   $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
   ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
@@ -1020,7 +1072,7 @@ function card(text, acts) { return h('div', { class: 'card' }, h('span', {}, tex
 function openProject(p) {
   flushTime(); clock = 0; p.time = p.time || newTime(); p.seg = p.seg || 0; if (pen.tool === 'paste') pen.tool = 'x'; pen.sel = null; stroke = null;
   P = p; $('toast').className = ''; hist = []; redoHist = []; meta.current = p.id;
-  rebuild(); ui(); if (cw) initialView();
+  base = light(); rebuild(); ui(); if (cw) initialView();
 }
 function setMode(m) { if (meta.mode === m) return; flushTime(); meta.mode = m; stroke = null; pen.sel = null; hush(); ui(); draw(); save(null); wake(); }
 function go(done, seg = 0) { P.done = clamp(done, 0, P.H); P.seg = seg; ui(); toCurrent(); save(P); }
@@ -1056,9 +1108,9 @@ function stepBack() {
 /* ============ Vorlesen ============ */
 const spoken = ([n, x]) => x ? `${n} Stäbchen` : n === 1 ? 'eine feste Masche' : `${n} feste Maschen`;
 /* Stelle, die gerade vorgelesen wird: Textstück key, im Chart n Maschen ab from */
-let voice = null, sayRun = 0, sayKeep = [];
+let voice = null, sayBusy = false, sayRun = 0, sayKeep = [];
 const sayRate = () => Number.isFinite(meta.rate) ? clamp(meta.rate, .5, 1.5) : .95;
-function hush() { sayRun++; sayKeep = []; if (voice) { voice = null; showVoice(); } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ohne Sprachausgabe */ } }
+function hush() { sayRun++; sayKeep = []; sayBusy = false; if (voice) { voice = null; showVoice(); } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ohne Sprachausgabe */ } }
 /* Jedes Stück ist eine eigene Ansage. So weiß die App genau, wo sie ist, und Chrome bricht lange Texte nicht ab. */
 function speechParts(withRow) {
   if (P.done >= P.H) return [{ text: 'Alle Reihen sind fertig.' }];
@@ -1073,17 +1125,25 @@ function speechParts(withRow) {
   });
   return out;
 }
+const rateWord = v => v < .75 ? 'sehr langsam' : v < .9 ? 'langsam' : v <= 1.05 ? 'normal' : v <= 1.25 ? 'schnell' : 'sehr schnell';
+/* Tempo ändern: liest an der aktuellen Stelle im neuen Tempo weiter, sonst kommt eine kurze Probe */
+function setRate(v) {
+  meta.rate = clamp(Math.round(v * 20) / 20, .5, 1.5); const at = voice && voice.key; ui(); save(null);
+  if (at) say(false, at); else if (sayKeep.length && sayBusy) say(true); else demoVoice();
+}
+function demoVoice() { if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true); hush(); sayKeep = [utter('Zwölf feste Maschen. Drei Stäbchen.')]; speechSynthesis.speak(sayKeep[0]); }
 const germanVoice = () => speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
 function utter(text) { const u = new SpeechSynthesisUtterance(text), v = germanVoice(); u.lang = 'de-DE'; if (v) u.voice = v; u.rate = sayRate(); return u; }
-function say(withRow) {
+function say(withRow, key) {
   if (!meta.say || !window.speechSynthesis) return;
   hush();
-  const run = sayRun, parts = speechParts(withRow);
+  const run = sayRun, all = speechParts(withRow), parts = key ? all.slice(Math.max(0, all.findIndex(q => q.key === key))) : all;
+  sayBusy = true;
   sayKeep = parts.map((q, i) => {
     const u = utter(q.text);
     u.onstart = () => { if (run !== sayRun) return; voice = q.key ? q : null; showVoice(true); };
-    if (i === parts.length - 1) u.onend = () => { if (run === sayRun) { voice = null; showVoice(); toCurrent(); } };
-    u.onerror = () => { if (run === sayRun) { voice = null; showVoice(); } };
+    if (i === parts.length - 1) u.onend = () => { if (run === sayRun) { voice = null; sayBusy = false; showVoice(); toCurrent(); } };
+    u.onerror = () => { if (run === sayRun) { voice = null; sayBusy = false; showVoice(); } };
     return u;
   });
   for (const u of sayKeep) speechSynthesis.speak(u);
@@ -1208,7 +1268,7 @@ function dlgBorder() {
 function toggleSay() {
   if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true);
   meta.say = !meta.say; ui(); save(null);
-  if (meta.say) { say(true); toast('Vorlesen an. Text antippen wiederholt. Tempo: Menü, „Häkeln einstellen“.'); } else hush();
+  if (meta.say) { say(true); toast('Vorlesen an. Auf den Text tippen wiederholt die Ansage.'); } else hush();
 }
 
 /* ============ Zeitmesser ============ */
@@ -1471,10 +1531,11 @@ function dlgProjects() {
       act('Duplizieren', () => { const q = makeProject({ name: (p.name + ' (Kopie)').slice(0, 80), W: p.W, H: p.H, grid: p.grid.slice(), colors: [...p.colors], done: p.done, notes: { ...p.notes }, gauge: p.gauge && { ...p.gauge } }); all.set(q.id, q); save(q); }),
       act('Sichern und weiterleiten', () => dlgBackup(p)),
       act('Löschen', async () => {
-        if (!await confirmDo('Projekt löschen?', `„${p.name}“ wird mit allen Notizen endgültig gelöscht.`, 'Löschen')) return;
+        if (!await confirmDo('Projekt löschen?', `„${p.name}“ wird mit allen Notizen gelöscht. Mit „Rückgängig“ lässt es sich zurückholen, bis du das Projekt wechselst oder die App schließt.`, 'Löschen')) return;
         all.delete(p.id); dirty.delete(p); deadIds.add(p.id);
-        if (p === P) { let q = [...all.values()].sort((a, b) => b.updated - a.updated)[0]; if (!q) { q = makeProject({}); all.set(q.id, q); save(q); } openProject(q); }
-        save(null);
+        const cur = p === P; let made = null;
+        if (cur) { let q = [...all.values()].sort((a, b) => b.updated - a.updated)[0]; if (!q) { q = made = makeProject({}); all.set(q.id, q); save(q); } openProject(q); }
+        hist.push({ del: p, cur, made }); redoHist = []; undoButtons(); save(null);
       }, 'danger')));
   };
   fill();
@@ -1534,7 +1595,8 @@ function dlgHelp() {
     ['Nachzählen', 'Alle paar Reihen fragt die App nach der Maschenzahl. Bei „Nein“ die gezählte Zahl eingeben, dann nennt sie die wahrscheinliche Ursache.'],
     ['Doppelrand', 'Im Menü. Rechnet die Maschen je Seite aus und führt Runde für Runde durch den Rand, der die Fadenenden versteckt. Km = Kettmasche, Lm = Luftmasche.'],
     ['Häkeln einstellen', 'Starthilfe, Nachzählen, Linkshänder-Modus und lange Abschnitte in Teile von 10 bis 50 Maschen zerlegen.'],
-    ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Die vorgelesene Stelle ist im Text und im Chart markiert. Auf den Text tippen wiederholt die Ansage. Das Tempo stellst du unter „Häkeln einstellen“ ein.'],
+    ['Rückgängig', 'Nimmt den letzten Schritt zurück: fertige Reihen, Sprünge, Notizen, Farben, Einstellungen, Änderungen am Chart und gelöschte Projekte. Beim Häkeln oben auf dem Chart, beim Bearbeiten unten. Der Verlauf gilt, bis du das Projekt wechselst oder die App schließt.'],
+    ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Die vorgelesene Stelle ist im Text und im Chart markiert. Auf den Text tippen wiederholt die Ansage. Bei eingeschaltetem Vorlesen stehen darunter „Langsamer“ und „Schneller“.'],
     ['Zeit', '▶ startet, ■ hält an. Im Menü unter „Zeit und Fortschritt“ steht die geschätzte Restzeit.'],
     ['Malwerkzeuge', 'Im Modus „Bearbeiten“ unter „Werkzeug“. Mit einem Finger malen, mit zwei Fingern verschieben und zoomen. Kanten rasten auf häkelbare Reihen ein. „Auswählen“ kopiert, spiegelt und füllt einen Bereich.'],
     ['Bild zuschneiden', 'Nach dem Auswählen eines Bildes auf „Bild zuschneiden“ tippen. Ecken und Kanten lassen sich ziehen, das Seitenverhältnis lässt sich festlegen.'],
@@ -1784,10 +1846,10 @@ function dlgSet() {
   const sizes = h('div', { class: 'seg', role: 'group', 'aria-label': 'Abschnitte teilen' }, [[0, 'Aus'], [10, '10'], [20, '20'], [25, '25'], [50, '50']].map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(meta.chunk === v), onclick: e => { keepPlace(() => { meta.chunk = v; }); for (const b of sizes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
   const coach = h('input', { type: 'checkbox', checked: meta.coach, id: 'coachBox' }); coach.addEventListener('change', () => { meta.coach = coach.checked; ui(); save(null); });
   const every = h('div', { class: 'seg', role: 'group', 'aria-label': 'Ans Zählen erinnern' }, [[0, 'Aus'], [2, '2'], [5, '5'], [10, '10'], [20, '20']].map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(meta.check === v), onclick: e => { meta.check = v; ui(); save(null); for (const b of every.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
-  const word = v => v < .75 ? 'sehr langsam' : v < .9 ? 'langsam' : v <= 1.05 ? 'normal' : v <= 1.25 ? 'schnell' : 'sehr schnell', rl = h('b', {}), rate = h('input', { type: 'range', min: 50, max: 150, step: 5, value: Math.round(sayRate() * 100), id: 'rate', 'aria-label': 'Tempo beim Vorlesen' });
-  const rateText = () => { const v = +rate.value / 100; rl.textContent = `${word(v)} (${v.toLocaleString('de-DE', { minimumFractionDigits: 2 })}-fach)`; }; rateText();
-  const demo = () => { if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true); hush(); sayKeep = [utter('Zwölf feste Maschen. Drei Stäbchen.')]; speechSynthesis.speak(sayKeep[0]); };
-  rate.addEventListener('input', () => { meta.rate = +rate.value / 100; rateText(); }); rate.addEventListener('change', () => { save(null); if (window.speechSynthesis) demo(); });
+  const rl = h('b', {}), rate = h('input', { type: 'range', min: 50, max: 150, step: 5, value: Math.round(sayRate() * 100), id: 'rate', 'aria-label': 'Tempo beim Vorlesen' });
+  const rateText = () => { const v = +rate.value / 100; rl.textContent = `${rateWord(v)} (${v.toLocaleString('de-DE', { minimumFractionDigits: 2 })}-fach)`; }; rateText();
+  const demo = demoVoice;
+  rate.addEventListener('input', () => { meta.rate = +rate.value / 100; rateText(); ui(); }); rate.addEventListener('change', () => { save(null); if (window.speechSynthesis) demo(); });
   sheet('Häkeln einstellen', h('h3', { style: 'margin-top:0' }, 'Tempo beim Vorlesen: ', rl), rate, h('button', { style: 'width:100%;margin-bottom:8px', onclick: demo }, 'Probe hören'), h('label', { class: 'check' }, coach, 'Starthilfe in den ersten Reihen zeigen'), h('h3', {}, 'Ans Nachzählen erinnern, alle … Reihen'), every, h('h3', {}, 'Häkelhand'), h('label', { class: 'check' }, left, 'Ich häkle mit links'), h('p', {}, h('small', {}, 'Maschen und Anleitung laufen dann von links nach rechts. Das fertige Bild bleibt gleich, es wird nicht gespiegelt.')),
     h('h3', {}, 'Lange Abschnitte teilen'), sizes, h('p', { style: 'margin-top:8px' }, h('small', {}, 'Aus „120 fM“ werden zum Beispiel zwölfmal 10. Gilt, wenn „Abschnitte“ eingeschaltet ist.')));
 }
@@ -2176,11 +2238,11 @@ $('zFit').onclick = () => moveTo({ s: Math.min(fitScale(), 36), x: 0, y: 0 });
 $('jump').onclick = dlgJump; $('noteBtn').onclick = dlgNote;
 $('next').onclick = stepNext; $('back').onclick = stepBack;
 $('cntBtn').onclick = () => { meta.count = !meta.count; P.seg = 0; ui(); toCurrent(); save(P); if (meta.say) say(false); };
-$('sayBtn').onclick = toggleSay; $('clkBtn').onclick = toggleClock; $('text').addEventListener('click', () => say(true));
+$('sayBtn').onclick = toggleSay; $('slower').onclick = () => setRate(sayRate() - .1); $('faster').onclick = () => setRate(sayRate() + .1); $('clkBtn').onclick = toggleClock; $('text').addEventListener('click', () => say(true));
 $('tool').onclick = dlgTool; $('ink').onclick = () => { pen.ink = 1 - pen.ink; updateTools(); };
 $('sel').onclick = () => { const on = pen.tool !== 'sel'; setTool(on ? 'sel' : 'x'); if (on) toast('Mit einem Finger einen Bereich aufziehen.'); };
 $('paste').onclick = () => { const on = pen.tool !== 'paste'; setTool(on ? 'paste' : 'x'); if (on) toast('Auf die Stelle tippen, wo die Mitte hin soll.'); };
-$('undo').onclick = () => step(hist, redoHist, true); $('redo').onclick = () => step(redoHist, hist, false);
+$('undo').onclick = $('undoTop').onclick = () => doUndo(true); $('redo').onclick = $('redoTop').onclick = () => doUndo(false);
 $('fix').onclick = dlgFix; $('warn').onclick = dlgWarn; $('size').onclick = dlgSize; $('image').onclick = startImage;
 ['A', 'B'].forEach((k, n) => $('col' + k).addEventListener('input', e => { P.colors[n] = e.target.value; changed(); }));
 $('retry').onclick = () => { dirty.add(P); pump(); }; $('rescue').onclick = () => dlgBackup(P, true);
