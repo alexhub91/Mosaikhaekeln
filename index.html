@@ -79,6 +79,7 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 .tools label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .sw{width:34px;height:22px;border-radius:6px;border:2px solid var(--line)}
 .tools input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+@media(max-width:350px){#noteBtn svg{display:none}#noteBtn{padding:0 4px}#rowNo,#pct{font-size:15px}#pct{min-width:46px}#jump{gap:6px;padding:0}#yarn{width:26px;height:26px}.tools>*{font-size:11px}}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;background:var(--surface);color:var(--ink);border-radius:18px 18px 0 0;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(5,15,18,.55)}
@@ -96,7 +97,8 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}
 .check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
 .err{color:var(--danger);font-size:14px;min-height:0;margin:0}
-.list{display:grid;gap:8px}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.list>button{overflow-wrap:anywhere}
 .list>button{text-align:left;padding:10px 12px}
 .proj{display:flex;background:var(--raised);border-radius:12px;align-items:center}
 .proj.cur{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -117,8 +119,9 @@ dialog .stick{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));b
 h3{font-size:15px;margin:14px 0 6px}
 dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
 @media(min-width:800px),(min-width:560px) and (max-height:500px){
-  #app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(310px,42vw,380px)}
+  #app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(310px,46vw,380px)}
   #noteBtn svg{display:none}
+  #noteBtn{padding:0 5px}#rowNo,#pct{font-size:16px}#jump{gap:6px}#yarn{width:26px;height:26px}.tools>*{font-size:11px}
   header,#banner{grid-column:1/-1}
   .panel{grid-row:3;border-top:0;border-left:1px solid var(--line)}
   #text{height:calc(100dvh - 222px)}
@@ -174,7 +177,7 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
 /* ============ Hilfen ============ */
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
-const MIN = 3, MAX = 300;
+const MIN = 3, MAX = 1000;
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const k in attrs || {}) {
@@ -194,15 +197,22 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const rowIsA = r => r % 2 === 1;
 const shownIsA = (g, W, H, r, c) => r < H && g[r * W + c - 1] ? rowIsA(r + 1) : rowIsA(r);
 
-function findErrors(g, W, H) {
+function findErrors(g, W, H, max = Infinity) {
   const list = [];
-  for (let r = 1; r <= H; r++) for (let c = 1; c <= W; c++) {
+  for (let r = 1; r <= H && list.length < max; r++) for (let c = 1; c <= W; c++) {
     if (!g[(r - 1) * W + c - 1]) continue;
     if (r <= 2) list.push({ r, c, kind: 'low' });
     if (r < H && g[r * W + c - 1]) list.push({ r, c, kind: 'stack' });
   }
   return list;
 }
+
+function countErrors(g, W, H) {
+  let n = 0;
+  for (let i = 0; i < g.length; i++) if (g[i]) n += (i < 2 * W ? 1 : 0) + (i + W < g.length && g[i + W] ? 1 : 0);
+  return n;
+}
+const isBad = (g, W, i) => g[i] && (i < 2 * W || g[i - W] || (i + W < g.length && g[i + W])) ? 1 : 0;
 
 /* Reihe als Folge [Anzahl, istStb] in Häkelrichtung */
 function rowRuns(g, W, r) {
@@ -215,13 +225,13 @@ function rowRuns(g, W, r) {
 }
 /* Kürzeste Schreibweise mit Wiederholungen: [{n, runs}], n = 1 ohne Klammer */
 function compress(runs) {
-  const N = runs.length, cost = new Array(N + 1).fill(0), pick = new Array(N);
+  const N = runs.length, cost = new Array(N + 1).fill(0), pick = new Array(N), eq = new Int32Array(N + 2);
   const same = (a, b) => runs[a][0] === runs[b][0] && runs[a][1] === runs[b][1];
   for (let i = N - 1; i >= 0; i--) {
     cost[i] = 1 + cost[i + 1]; pick[i] = [1, 1];
+    for (let p = 2; i + p < N; p += 2) eq[p] = same(i, i + p) ? eq[p] + 1 : 0;
     for (let p = 2; i + 2 * p <= N; p += 2) {
-      let m = 0;
-      while (i + p + m < N && same(i + m, i + p + m)) m++;
+      const m = eq[p];
       for (let k = 2; k <= Math.floor(m / p) + 1; k++) {
         const v = p + .9 + cost[i + k * p];
         if (v < cost[i]) { cost[i] = v; pick[i] = [p, k]; }
@@ -258,7 +268,7 @@ function resized(p, W, H) {
 }
 
 /* ============ Zustand ============ */
-let all = new Map(), P = null, hist = [], redoHist = [], errors = [], errMap = null;
+let all = new Map(), P = null, hist = [], redoHist = [], errCount = 0, errMap = null;
 let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track' };
 
 function makeProject(o) {
@@ -340,13 +350,26 @@ function paintBitmap(canvas, g, W, H, colors) {
 function rebuild() {
   const { W, H, grid } = P;
   paintBitmap(bmp, grid, W, H, P.colors);
-  errors = findErrors(grid, W, H);
+  errCount = countErrors(grid, W, H);
   errMap = new Uint8Array(W * H);
-  for (const e of errors) { errMap[(e.r - 1) * W + e.c - 1] = 1; if (e.kind === 'stack') errMap[e.r * W + e.c - 1] = 1; }
   errBmp.width = W; errBmp.height = H;
-  if (errors.length) {
-    const c2 = errBmp.getContext('2d'); c2.fillStyle = '#e5261a';
-    for (let i = 0; i < errMap.length; i++) if (errMap[i]) c2.fillRect(W - 1 - i % W, H - 1 - Math.floor(i / W), 1, 1);
+  if (errCount) {
+    const c2 = errBmp.getContext('2d'), im = c2.createImageData(W, H), d = new Uint32Array(im.data.buffer), red = pack('#e5261a');
+    for (let i = 0; i < errMap.length; i++) if (isBad(grid, W, i)) { errMap[i] = 1; d[d.length - 1 - i] = red; }
+    c2.putImageData(im, 0, 0);
+  }
+  draw();
+}
+/* Nach einem einzelnen X nur die betroffenen Kästchen neu malen */
+function repaintAt(i) {
+  const { W, H, grid } = P, c = i % W + 1, r = Math.floor(i / W) + 1, x = W - c, a = bmp.getContext('2d'), b = errBmp.getContext('2d');
+  const near = (r <= 2 ? 1 : 0) + (r > 1 && grid[i - W] ? 1 : 0) + (r < H && grid[i + W] ? 1 : 0);
+  errCount += grid[i] ? near : -near;
+  for (const q of [r - 1, r, r + 1]) {
+    if (q < 1 || q > H) continue;
+    a.fillStyle = P.colors[shownIsA(grid, W, H, q, c) ? 0 : 1]; a.fillRect(x, H - q, 1, 1);
+    const k = (q - 1) * W + c - 1; errMap[k] = isBad(grid, W, k);
+    b.clearRect(x, H - q, 1, 1); if (errMap[k]) { b.fillStyle = '#e5261a'; b.fillRect(x, H - q, 1, 1); }
   }
   draw();
 }
@@ -360,7 +383,7 @@ function limit(v) {
   return v;
 }
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; render(); }); } }
-function labelStep(s, need) { for (const n of [1, 2, 5, 10, 20, 50, 100]) if (n * s >= need) return n; return 200; }
+function labelStep(s, need) { for (const n of [1, 2, 5, 10, 20, 50, 100, 200]) if (n * s >= need) return n; return 500; }
 
 function render() {
   if (!P || !cw) return;
@@ -373,7 +396,7 @@ function render() {
   const j0 = clamp(Math.floor(-y / s), 0, H), j1 = clamp(Math.ceil((ph - y) / s), 0, H);
   const nx = i1 - i0, ny = j1 - j0;
   if (nx > 0 && ny > 0) {
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = s * dpr < 2;
     ctx.drawImage(bmp, i0, j0, nx, ny, x + i0 * s, y + j0 * s, nx * s, ny * s);
     if (s >= 6) {
       ctx.strokeStyle = 'rgba(125,135,138,.55)'; ctx.lineWidth = s > 14 ? 1 : .5; ctx.beginPath();
@@ -397,7 +420,7 @@ function render() {
       P.colors.forEach((col, n) => { ctx.strokeStyle = isDark(col) ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.72)'; ctx.stroke(paths[n]); });
       ctx.fillStyle = 'rgba(229,38,26,.38)'; ctx.fill(bad);
       ctx.strokeStyle = '#e5261a'; ctx.lineWidth = Math.max(2, s * .1); ctx.stroke(bad);
-    } else if (errors.length) ctx.drawImage(errBmp, i0, j0, nx, ny, x + i0 * s, y + j0 * s, nx * s, ny * s);
+    } else if (errCount) ctx.drawImage(errBmp, i0, j0, nx, ny, x + i0 * s, y + j0 * s, nx * s, ny * s);
     if (track) {
       const top = y + (H - P.done) * s;
       ctx.fillStyle = 'rgba(8,14,16,.58)'; ctx.fillRect(x, top, W * s, P.done * s);
@@ -416,7 +439,7 @@ function render() {
   /* Nummern: Reihen rechts, Maschen unten */
   ctx.fillStyle = css.surface; ctx.fillRect(pw, 0, GR, ch); ctx.fillRect(0, ph, cw, GB);
   ctx.font = '12px system-ui,Roboto,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const rs = labelStep(s, 15), cs = labelStep(s, W > 99 ? 27 : 21), lab = (n, st) => n === 1 || n % st === 0;
+  const rs = labelStep(s, 15), cs = labelStep(s, W > 999 ? 34 : W > 99 ? 27 : 21), lab = (n, st) => n === 1 || n % st === 0;
   const curY = cur ? y + (H - cur + .5) * s : -99;
   ctx.save(); ctx.beginPath(); ctx.rect(pw, 0, GR, ph); ctx.clip();
   for (let j = j0; j < j1; j++) {
@@ -432,7 +455,7 @@ function render() {
   ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.rect(0, ph, pw, GB); ctx.clip();
   ctx.fillStyle = css.muted;
-  for (let i = i0; i < i1; i++) { const c = W - i; if (lab(c, cs)) ctx.fillText(c, x + (i + .5) * s, ph + GB / 2); }
+  for (let i = i0; i < i1; i++) { const c = W - i; if (lab(c, cs)) ctx.fillText(c, c === W ? Math.max(x + .5 * s, W > 999 ? 15 : 0) : x + (i + .5) * s, ph + GB / 2); }
   ctx.restore();
   ctx.fillStyle = css.line; ctx.fillRect(pw, 0, 1, ph); ctx.fillRect(0, ph, pw, 1);
 }
@@ -511,11 +534,14 @@ function tapAt(px, py) {
 }
 
 /* ============ Bearbeiten ============ */
-function push(op) { hist.push(op); if (hist.length > 300) hist.shift(); redoHist = []; }
+function push(op) { hist.push(op); if (hist.length > 300) hist.shift(); redoHist = [];
+  /* Ganze Charts im Verlauf auf etwa 60 MB begrenzen */
+  for (let n = hist.length - 1, mem = 0; n >= 0; n--) { if (hist[n].before) mem += hist[n].before.grid.length + hist[n].after.grid.length; if (mem > 6e7) { hist.splice(0, n + 1); break; } }
+}
 function toggle(r, c) {
   if (c === 1 || c === P.W) return toast('Randmaschen sind immer feste Maschen. Hier ist kein X möglich.', true);
   const i = (r - 1) * P.W + c - 1, on = P.grid[i] ^= 1;
-  push({ i }); changed();
+  push({ i }); changed(i);
   const g = P.grid, W = P.W;
   if (on && r <= 2) toast(`Warnung: In Reihe ${r} ist kein Stäbchen möglich, 2 Reihen tiefer fehlt eine Masche.`, true);
   else if (on && ((r > 1 && g[i - W]) || (r < P.H && g[i + W]))) toast(`Warnung: Zwei X direkt übereinander bei Masche ${c}.`, true);
@@ -539,9 +565,9 @@ function step(from, to, back) {
   const op = from.pop(); if (!op) return;
   if (op.before) { back ? applySnap(op.before, op.after) : applySnap(op.after, op.before); }
   else P.grid[op.i] ^= 1;
-  to.push(op); changed(); if (op.before) initialView();
+  to.push(op); changed(op.i); if (op.before) initialView();
 }
-function changed() { rebuild(); ui(); save(P); }
+function changed(i) { if (i >= 0) repaintAt(i); else rebuild(); ui(); save(P); }
 
 /* ============ Oberfläche ============ */
 function ui() {
@@ -556,7 +582,7 @@ function ui() {
     $('yarn').style.background = fin ? 'none' : P.colors[a ? 0 : 1];
     $('pct').textContent = pct + ' %'; $('bar').firstElementChild.style.width = P.done / H * 100 + '%';
     const note = P.notes[cur];
-    $('noteBtn').classList.toggle('has', !!note); $('noteBtn').disabled = fin;
+    $('noteBtn').classList.toggle('has', !!note); $('noteBtn').firstElementChild.style.display = H > 999 ? 'none' : ''; $('noteBtn').disabled = fin;
     $('back').disabled = !P.done; $('next').disabled = fin;
     const box = $('text'); box.replaceChildren(); box.scrollTop = 0;
     if (fin) box.append(h('p', {}, `Alle ${H} Reihen sind gehäkelt.`));
@@ -575,7 +601,7 @@ function ui() {
   }
   $('undo').disabled = !hist.length; $('redo').disabled = !redoHist.length;
   $('symb').setAttribute('aria-pressed', meta.showX);
-  $('warn').firstElementChild.textContent = errors.length; $('warn').classList.toggle('bad', errors.length > 0);
+  $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
   ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
 function openProject(p) {
@@ -639,7 +665,7 @@ function dlgNew() {
   const a = field('Farbe A', { type: 'color', value: '#2c3e66' }), b = field('Farbe B', { type: 'color', value: '#f1ebdd' });
   return new Promise(ok => {
     let made = false;
-    form('Neues Projekt', 'Anlegen', [n.el, h('div', { class: 'two' }, w.el, hh.el, a.el, b.el), h('p', {}, h('small', {}, 'Die Randmaschen zählen zur Breite.'))], () => {
+    form('Neues Projekt', 'Anlegen', [n.el, h('div', { class: 'two' }, w.el, hh.el, a.el, b.el), h('p', {}, h('small', {}, `Bis ${MAX} x ${MAX}. Die Randmaschen zählen zur Breite.`))], () => {
       if (!okDim(w, hh)) return DIMMSG;
       const p = makeProject({ name: n.i.value.trim() || 'Neues Projekt', W: +w.i.value, H: +hh.i.value, colors: [a.i.value, b.i.value] });
       all.set(p.id, p); openProject(p); save(p); setMode('edit'); made = true;
@@ -712,11 +738,11 @@ function dlgNote() {
   form(`Notiz zu Reihe ${r}`, 'Speichern', [n.el], () => { const v = n.i.value.trim(); if (v) P.notes[r] = v; else delete P.notes[r]; ui(); draw(); save(P); });
 }
 function dlgWarn() {
-  if (!errors.length) return toast('Keine Warnungen. Das Muster ist häkelbar.');
-  const d = sheet(`Warnungen (${errors.length})`, h('div', { class: 'list' }, errors.slice(0, 200).map(e => h('button', { onclick: () => {
+  if (!errCount) return toast('Keine Warnungen. Das Muster ist häkelbar.');
+  const d = sheet(`Warnungen (${errCount})`, h('div', { class: 'list' }, findErrors(P.grid, P.W, P.H, 200).slice(0, 200).map(e => h('button', { onclick: () => {
     d.close(); centerOn(e.r, e.c, Math.max(V.s, 26)); flash = e; setTimeout(() => { if (flash === e) { flash = null; draw(); } }, 1800);
   } }, e.kind === 'low' ? `Reihe ${e.r}, Masche ${e.c}` : `Reihe ${e.r} und ${e.r + 1}, Masche ${e.c}`, h('br'), h('small', {}, e.kind === 'low' ? 'Stäbchen in Reihe 1 oder 2 nicht möglich' : 'Zwei X direkt übereinander')))),
-    errors.length > 200 ? h('p', {}, `und ${errors.length - 200} weitere. Nach dem Korrigieren rücken sie nach.`) : null);
+    errCount > 200 ? h('p', {}, `und ${errCount - 200} weitere. Nach dem Korrigieren rücken sie nach.`) : null);
 }
 function dlgSize() {
   const w = dim('Breite (Maschen)', P.W), hh = dim('Höhe (Reihen)', P.H);
@@ -734,7 +760,7 @@ function dlgSize() {
 function toJson(ps) {
   return JSON.stringify({ format: 'mosaikhaekeln', version: 1, exportedAt: new Date().toISOString(), info: 'rows: Reihe 1 zuerst, je Reihe Masche 1 zuerst, X = Staebchen',
     projects: ps.map(p => ({ id: p.id, name: p.name, width: p.W, height: p.H, colors: p.colors, done: p.done, notes: p.notes, updated: p.updated,
-      rows: Array.from({ length: p.H }, (_, r) => Array.from(p.grid.subarray(r * p.W, (r + 1) * p.W), v => v ? 'X' : '.').join('')) })) });
+      rows: Array.from({ length: p.H }, (_, r) => Array.from(p.grid.subarray(r * p.W, (r + 1) * p.W), v => v ? 'X' : '.').join('')) })) }).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 function fromJson(text) {
   const block = text.match(/^\{"format":"mosaikhaekeln".*\}\s*$/m);
@@ -886,7 +912,7 @@ function despeckle(want, W, H, min) {
   return want;
 }
 async function readImage(file) {
-  const im = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(im.width, im.height));
+  const im = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(im.width, im.height));
   const c = h('canvas', { width: Math.max(1, Math.round(im.width * k)), height: Math.max(1, Math.round(im.height * k)) }), x = c.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height).data, gray = new Float32Array(c.width * c.height);
@@ -899,7 +925,7 @@ async function startImage() {
   dlgImage(src, f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Bildvorlage');
 }
 function dlgImage(src, name) {
-  const crop = { x: 0, y: 0, w: src.w, h: src.h }, small = src.w <= MAX && src.h <= MAX && src.w >= MIN && src.h >= MIN;
+  const crop = { x: 0, y: 0, w: src.w, h: src.h }, small = src.w <= 300 && src.h <= 300 && src.w >= MIN && src.h >= MIN;
   let res = null, W = 0, H = 0, q = false, detail = false, auto = true;
   const w = dim('Breite (Maschen)', small ? src.w : 80), hh = dim('Höhe (Reihen)', small ? src.h : 80);
   const keep = h('input', { type: 'checkbox', checked: true }), inv = h('input', { type: 'checkbox' }), mark = h('input', { type: 'checkbox', checked: true }), clean = h('input', { type: 'checkbox', checked: !small });
@@ -913,7 +939,7 @@ function dlgImage(src, name) {
     x.strokeStyle = '#ffb000'; x.lineWidth = 4; x.strokeRect(a, b, c, e); x.fillStyle = '#ffb000';
     for (const [m, n] of [[a, b], [a + c, b], [a, b + e], [a + c, b + e]]) { x.beginPath(); x.arc(m, n, 16, 0, 7); x.fill(); }
   };
-  const update = () => { if (!q) { q = true; requestAnimationFrame(() => { q = false; calc(); }); } };
+  const update = () => { if (!q) { q = true; setTimeout(() => { q = false; calc(); }, +w.i.value * +hh.i.value > 2e5 ? 120 : 16); } };
   const calc = () => {
     drawCrop();
     const ok = okDim(w, hh); use.disabled = add.disabled = !ok;
@@ -925,7 +951,7 @@ function dlgImage(src, name) {
     const want = toWant(cells, W, H, +thr.value, inv.checked, detail);
     res = convert(clean.checked ? despeckle(want, W, H, 5) : want, W, H);
     const t = document.createElement('canvas'); paintBitmap(t, res.g, W, H, P.colors);
-    const k = clamp(Math.floor(900 / Math.max(W, H)), 3, 24); pc.width = W * k; pc.height = H * k;
+    const k = clamp(Math.floor(900 / Math.max(W, H)), 1, 24); pc.width = W * k; pc.height = H * k;
     pc.style.width = `min(100%, ${27 * W / H}dvh)`;
     const x = pc.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * k, H * k);
     if (mark.checked) { x.fillStyle = '#e5261a'; const m = k > 5 ? k * .25 : 0; for (let i = 0; i < res.skip.length; i++) if (res.skip[i]) x.fillRect((W - 1 - i % W) * k + m, (H - 1 - Math.floor(i / W)) * k + m, k - 2 * m, k - 2 * m); }
