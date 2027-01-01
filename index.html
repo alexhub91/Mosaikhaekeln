@@ -88,6 +88,15 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 #text p{margin:0}
 #text .stb{font-weight:700;color:var(--accent)}
 #text .tok{white-space:nowrap}
+#text .card{display:flex;align-items:center;gap:6px;background:var(--raised);border-radius:10px;padding:4px 4px 4px 10px;margin-bottom:6px;font-size:14px;line-height:1.25}
+#text .card span{flex:1;min-width:0}
+#text .card button{min-height:44px;padding:0 12px;font-size:14px;flex:none}
+#text .card button:not(.primary){background:var(--surface)}
+.steps{margin:6px 0;padding-left:22px}.steps li{margin-bottom:7px}
+.draw svg{display:block;width:100%;max-width:340px;margin:0 auto 6px}
+.count{display:flex;align-items:center;gap:8px;margin-bottom:8px}.count button{width:52px;font-size:22px}.count span{flex:1;text-align:center}.count small{display:block}
+.step h3{margin:2px 0 4px;font-size:18px}.step p{margin:0 0 4px}
+#text .say{background:var(--mark);color:#1b1400;border-radius:6px;box-shadow:0 0 0 3px var(--mark)}
 #text .sum{font-size:13px;color:var(--muted)}
 #text .note{font-size:14px;line-height:1.4;border-radius:8px;background:var(--raised);padding:5px 9px;margin-bottom:5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .nav{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin-top:8px}
@@ -472,12 +481,14 @@ function star(R, rays) {
 }
 /* Auswahl der gezeichneten Rahmen: [Kennung, Name] */
 const FRAMES = [['none', 'Ohne'], ['lines', 'Linien'], ['stars', 'Sterne'], ['hearts', 'Herzen'], ['flowers', 'Blumen'], ['zigzag', 'Zacken'],
-  ['snow', 'Schneeflocken'], ['trees', 'Tannen'], ['suns', 'Sonnen'], ['tulips', 'Tulpen'], ['butterflies', 'Schmetterlinge'], ['cats', 'Katzen'], ['paws', 'Pfoten'], ['mushrooms', 'Pilze'], ['crowns', 'Kronen'], ['diamonds', 'Rauten'], ['rings', 'Ringe'], ['squares', 'Quadrate'],
-  ['waves', 'Wellen'], ['chain', 'Flechtband'], ['lattice', 'Rautenband'], ['checks', 'Schachbrett'], ['meander', 'Mäander'], ['triangles', 'Dreiecke'], ['arches', 'Bögen'], ['vine', 'Ranke']];
-const BANDS = ['waves', 'chain', 'lattice', 'checks', 'meander', 'triangles', 'arches', 'vine'];
+  ['snow', 'Schneeflocken'], ['trees', 'Tannen'], ['suns', 'Sonnen'], ['tulips', 'Tulpen'], ['butterflies', 'Schmetterlinge'], ['cats', 'Katzen'], ['paws', 'Pfoten'], ['mushrooms', 'Pilze'], ['crowns', 'Kronen'], ['clovers', 'Kleeblätter'], ['apples', 'Äpfel'], ['berries', 'Erdbeeren'], ['bells', 'Glocken'], ['pumpkins', 'Kürbisse'], ['ghosts', 'Geister'], ['snowmen', 'Schneemänner'], ['bows', 'Schleifen'], ['houses', 'Häuser'], ['anchors', 'Anker'], ['bunnies', 'Hasen'], ['bears', 'Bären'], ['owls', 'Eulen'], ['bugs', 'Marienkäfer'], ['candles', 'Kerzen'], ['gems', 'Edelsteine'],
+  ['diamonds', 'Rauten'], ['rings', 'Ringe'], ['squares', 'Quadrate'],
+  ['waves', 'Wellen'], ['chain', 'Flechtband'], ['lattice', 'Rautenband'], ['checks', 'Schachbrett'], ['meander', 'Mäander'], ['triangles', 'Dreiecke'], ['arches', 'Bögen'], ['vine', 'Ranke'],
+  ['zig2', 'Doppelzacken'], ['steps', 'Stufen'], ['arrows', 'Pfeile'], ['wheat', 'Ähren'], ['bricks', 'Ziegel'], ['beads', 'Perlen'], ['castle', 'Zinnen'], ['crosses', 'Kreuze'], ['rope', 'Kordel']];
+const BANDS = ['waves', 'chain', 'lattice', 'checks', 'meander', 'triangles', 'arches', 'vine', 'zig2', 'steps', 'arrows', 'wheat', 'bricks', 'beads', 'castle', 'crosses', 'rope'];
 /* Einzelmotiv mit Radius R als Liste [dx, dy], dy nach oben, links und rechts gleich */
 function motif(kind, R) {
-  const out = [], oval = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, t = Math.max(.55, R / 14), tri = (v, n) => { const q = v * n, f = Math.floor(q); return [f, q - f]; };
+  const out = [], oval = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, t = Math.max(.55, R / 14), ev = v => 2 * Math.round(v * R / 2) / R + .01, tri = (v, n) => { const q = v * n, f = Math.floor(q); return [f, q - f]; };
   const shape = {
     hearts: (u, v) => { const a = u * 1.22, b = v * 1.16 + .12; return (a * a + b * b - 1) ** 3 - a * a * b * b * b <= 0; },
     flowers: (u, v, d, w) => d > Math.max(1.2 / R, .2) && d <= .68 + .36 * Math.cos(6 * w + Math.PI) && d <= 1 + .3 / R,
@@ -492,6 +503,22 @@ function motif(kind, R) {
     paws: (u, v) => oval(u, v, 0, -.4, .56, .46) || oval(u, v, .27, .62, .19, .32) || oval(u, v, .74, .2, .19, .28),
     cats: (u, v) => (oval(u, v, 0, -.18, .88, .7) || v > .1 && v < 1 - Math.abs(u - .62) * 2.7) && !oval(u, v, .36, -.05, .14, .17) && !oval(u, v, 0, -.42, .13, .1),
     mushrooms: (u, v) => v >= -.08 ? oval(u, v, 0, -.08, 1, 1) && !(R > 8 && (oval(u, v, .5, .3, .15, .15) || oval(u, v, 0, .55, .17, .17))) : u <= (R > 8 ? .27 : .2) && v >= -.95,
+    clovers: (u, v) => (oval(u, v, .48, .5, .44, .46) || oval(u, v, .48, -.3, .44, .42)) && u >= .6 / R || u <= .6 / R && v < -.05,
+    apples: (u, v) => oval(u, v, .36, -.2, .6, .76) || u <= .5 / R && v > .4 || R > 8 && oval(u, v, .4, .8, .26, .16),
+    berries: (u, v) => v <= ev(.4) ? u <= .86 * Math.sqrt(Math.max(0, v + 1) / 1.42) && !(R > 8 ? oval(u, v, 0, 0, .09, .12) || oval(u, v, .42, .14, .09, .12) || oval(u, v, .25, -.38, .09, .12) : u * R > 1.5 && u * R < 2.5 && Math.abs(v) < .1) : v > ev(.4) + 1.5 / R && v <= .62 + .38 * Math.abs(Math.cos(u * 4.6)) && u <= .8,
+    bells: (u, v) => v > -.5 ? u <= (v > .35 ? .58 * Math.sqrt(Math.max(0, 1 - ((v - .35) / .6) ** 2)) : .58 + .36 * ((.35 - v) / .85) ** 2) || u <= .1 && v > .8 : v < -.5 - .9 / R && oval(u, v, 0, -.68, .26, .3),
+    pumpkins: (u, v) => oval(u, v, 0, -.2, 1, .8) && !(v > -.08 && v < .3 && Math.abs(u - .38) < .17 * (1 - (v + .08) * 1.6)) && !(v > -.66 && v < -.4 && u < .52 && !(R > 8 && v > -.5 && u < .12)) || u <= .15 && v > .5,
+    ghosts: (u, v) => (v > .25 ? oval(u, v, 0, .25, .76, .75) : u <= .76 && v >= -.72 - .28 * Math.cos(u * 8.2)) && !oval(u, v, .3, .25, .15, .2) && !(R > 8 && oval(u, v, 0, -.15, .13, .16)),
+    snowmen: (u, v) => oval(u, v, 0, -.52, .66, .5) && !(R > 8 && (oval(u, v, 0, -.4, .09, .09) || oval(u, v, 0, -.7, .09, .09))) || oval(u, v, 0, .2, .46, .36) && !(R > 8 && oval(u, v, .18, .26, .08, .08)) || v >= .56 && v < .7 && u <= .58 || v >= .7 && u <= .34,
+    bows: (u, v) => { const w = v - .18; return u <= .17 ? Math.abs(w) <= .24 : u > .17 + .9 / R && Math.abs(w) <= .1 + .6 * u && !(R > 8 && oval(u, w, .68, 0, .14, .2)) || v < -.14 && v > -1 && Math.abs(u - .12 - (-.14 - v) * .62) < .15; },
+    houses: (u, v) => v >= .08 ? u <= 1.02 - (v - .08) * 1.05 : u <= .74 && !(u <= .2 && v < -.3) && !(Math.abs(u - .47) < .13 && v > -.42 && v < -.1),
+    anchors: (u, v) => { const e = Math.hypot(u, v - .76), b = Math.hypot(u, v + .02), k = Math.max(.1, .5 / R); return e <= .25 && e > .25 - 2 * k + .04 || u <= k && v < .56 && v > -.95 || v > .26 && v < .26 + 2.2 * k && u <= .5 || b <= .96 && b > .96 - 2.3 * k && v < -.24 || v > -.42 && v < -.1 && Math.abs(u - .84) < (-.1 - v) * .7; },
+    bunnies: (u, v) => (oval(u, v, 0, -.42, .72, .58) || oval(u, v, .36, .46, .2, .54) && !(R > 8 && oval(u, v, .36, .46, .07, .34))) && !oval(u, v, .32, -.32, .11, .14) && !oval(u, v, 0, -.58, .12, .09),
+    bears: (u, v) => (oval(u, v, 0, -.18, .88, .78) || oval(u, v, .64, .58, .34, .36) && !(R > 8 && oval(u, v, .66, .62, .14, .15))) && !oval(u, v, .36, .02, .11, .14) && !oval(u, v, 0, -.38, .2, .13),
+    owls: (u, v) => (oval(u, v, 0, -.15, .76, .84) || v > .2 && v < .3 + u * .95 && u < .74) && !(oval(u, v, .34, .26, .25, .27) && !oval(u, v, .34, .26, .1, .11)) && !oval(u, v, 0, -.08, .08, .14) && !(R > 8 && v < -.25 && v > -.8 && u < .5 && Math.abs((v * 5 + 10 + Math.abs(u * 4 % 1 - .5)) % 1 - .5) < .17),
+    bugs: (u, v) => oval(u, v, 0, -.2, .86, .78) && v < .48 && u > .5 / R && !oval(u, v, .46, .1, .17, .18) && !oval(u, v, .4, -.48, .17, .18) || v >= .48 + .9 / R && oval(u, v, 0, .6, .42, .28) || v > .8 && Math.abs(u - .36) < .5 / R + .02,
+    candles: (u, v) => v > ev(.16) + 1.5 / R ? u <= .24 * Math.sqrt(Math.max(0, 1 - ((v - .55) / (v > .55 ? .45 : .27)) ** 2)) + .2 / R : v <= ev(.16) && v > -.66 ? u <= .27 : v <= -.66 && u <= .72 - (v < -.86 ? .22 : 0),
+    gems: (u, v) => { const top = v >= .28, w = top ? .96 - (v - .28) * .75 : .96 * (v + .95) / 1.23; return v <= .8 && u <= w && !(Math.abs(v - .28) < .55 / R) && !(!top && Math.abs(u - .42 * (v + .95) / 1.23) < .5 / R && v > -.6) && !(R > 8 && top && Math.abs(u - .42 + (v - .28) * .4) < .5 / R); },
     crowns: (u, v) => u <= .9 && v >= -.75 && v <= -.1 + .95 * Math.abs(u - .45) / .45 && !(v > -.5 && v < -.28) };
   const f = shape[kind] || shape.flowers;
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (f(Math.abs(x) / R, y / R, Math.hypot(x, y) / R, Math.atan2(y, x))) out.push([x, y]);
@@ -501,12 +528,22 @@ function motif(kind, R) {
 const KEY = ['XXXXXX..', 'X....X..', 'X.XX.X..', 'X..X.X..', 'XXXX.X..', '.....X..', 'XXXXXXXX'];
 function band(kind, B, L) {
   const h = (B - 1) / 2 - 1, t = Math.max(.6, B / 26), unit = Math.max(1, Math.floor((2 * h + 1) / 7)), g = unit % 2 ? unit : unit - 1, q = Math.max(5, 4 * Math.round(((2 * h + 1) / 3 - 1) / 4) + 1);
-  const want = { waves: 1.35, chain: 1.15, lattice: 1, triangles: .72, arches: 1.05, vine: 1.7 }[kind] * B || 0;
+  const want = { waves: 1.35, chain: 1.15, lattice: 1, triangles: .72, arches: 1.05, vine: 1.7, zig2: 1.3, steps: 1.3, arrows: .72, wheat: .62, beads: 1.35, crosses: 1.05, rope: .62 }[kind] * B || 0;
   /* Periode so wählen, dass das Band an der Ecke möglichst glatt endet */
   let p = 2 * Math.round(want / 2), best = 1e9; if (want) for (let c = 2 * Math.ceil(want * .38); c <= want * 1.3; c += 2) { const r = L % (c / 2), e = r + Math.abs(c - want) * .25; if (e < best) { best = e; p = c; } }
   const near = a => Math.abs(((a + p / 2) % p) - p / 2), line = (s, f, a) => Math.abs(s - f(a)) <= t * Math.hypot(1, f(a + .5) - f(a - .5)) + .25;
   const wave = (A, o = 0) => a => A * Math.cos(2 * Math.PI * (a + o) / p), zig = A => a => A * (1 - 4 * near(a) / p);
-  return { waves: (a, s) => line(s, x => wave(h * .5)(x) + h * .38, a) || line(s, x => wave(h * .5)(x) - h * .38, a),
+  const e = Math.max(2, 2 * Math.floor((h - 1) / 6)), up = Math.max(2, 2 * Math.round(h / 6)), cut = L - Math.max(2, Math.round(h * .2));
+  return { zig2: (a, s) => [.45, -.45].some(o => line(s, x => zig(h * .5)(x) + h * o, a)),
+    steps: (a, s) => s <= Math.round(zig(h * .9)(a) / up) * up,
+    arrows: (a, s) => (a + h * 2 - Math.abs(s)) % p < p * .5 && Math.abs(s) <= h * .95,
+    wheat: (a, s) => Math.abs(s) <= t || Math.abs(s) <= h * .9 && (a + h * 2 - Math.abs(s) * .8) % p < p * .48 && Math.abs(s) > t + 1,
+    bricks: (a, s) => { const j = Math.round(s / (2 * e + 2)), w = 4 * e + 2, x = (a + w * 9 + (j % 2 ? 0 : w / 2)) % w; return Math.abs(j) <= 1 && Math.abs(s - j * (2 * e + 2)) <= e && x >= 1; },
+    beads: (a, s) => { const big = Math.hypot(near(a), s), r = h * .82; return a <= cut && (big <= r && !(h > 9 && big > r * .45 && big < r * .7) || Math.hypot(near(a + p / 2), s) <= Math.max(1.5, h * .3)); },
+    castle: (a, s) => s <= -h * .25 || s <= h * .85 && Math.floor((a + (q - 1) / 2) / q) % 2 === 0,
+    crosses: (a, s) => Math.abs(near(a) - Math.abs(s)) <= Math.max(.5, h * .17) && Math.abs(s) <= h * .82 && near(a) <= h * .82,
+    rope: (a, s) => Math.abs(s) <= h * .72 && (a + h * 2 + s) % p < p * .56,
+    waves: (a, s) => line(s, x => wave(h * .5)(x) + h * .38, a) || line(s, x => wave(h * .5)(x) - h * .38, a),
     chain: (a, s) => line(s, wave(h * .85), a) || line(s, wave(-h * .85), a),
     lattice: (a, s) => line(s, zig(h - 1), a) || line(s, zig(1 - h), a) || near(a) + Math.abs(s) <= h * .36 || near(a + p / 2) + Math.abs(s) <= h * .36,
     checks: (a, s) => { const i = Math.floor((a + (q - 1) / 2) / q), m = (q - 1) / 2, k = Math.abs(s); return (i + 1) * q - m <= L + 1 && (i % 2 ? k > m + 1 && k <= m + 1 + q : k <= m); },
@@ -528,22 +565,23 @@ function makeFrame(kind, W, H) {
   const { K, T, B, mid } = frameSize(kind, W), f = new Int8Array(W * H).fill(-1);
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const k = Math.min(r, c, H - 1 - r, W - 1 - c); if (k < K) f[r * W + c] = k >= 1 && k <= 3 || k === 7 || k >= T && k <= T + 2 ? 0 : 1; }
   if (kind === 'lines') return f;
-  const even = v => 2 * Math.round(v / 2), half = (B - 1) / 2, big = even(half - 1.6), med = even(big * .7), tiny = Math.max(2, even(big * .3));
+  const even = v => 2 * Math.round(v / 2), half = (B - 1) / 2, big = even(half - 1.6), med = kind !== 'stars' && big < 9 ? big : even(big * .7), tiny = Math.max(2, even(big * .3));
   const dot = (r, c) => { const k = Math.min(r, c, H - 1 - r, W - 1 - c); if (k >= 8 && k < T) f[r * W + c] = 0; };
   const put = (r, c, R, main) => { for (const [x, y] of kind === 'stars' || !main ? star(Math.max(2, R), main && R >= 6) : motif(kind, R)) dot(r + y, c + x); };
+  const corner = m => { for (const r of [mid, H - 1 - mid]) for (const c of [mid, W - 1 - mid]) for (const [x, y] of motif(m, big)) dot(r + y, c + x); };
   /* eine Seite: große Motive gleichmäßig, dazwischen mittlere, dazwischen kleine Paare; von der Mitte aus gespiegelt */
   const side = (len, odd, draw) => {
     const L = len - 1 - 2 * mid, n = Math.max(2, 2 * Math.round(L / (B * 2.9) / 2)), fixp = v => odd ? 2 * Math.round((v - 1) / 2) + 1 : Math.round(v);
     const at = new Map(); const add = (u, R, rays, o) => { const a = fixp(mid + u * L); for (const b of [a, len - 1 - a]) for (const s of o ? [o, -o] : [0]) at.set(b + '_' + s, [b, s, R, rays]); };
     /* nur die halbe Seite, die andere entsteht durch Spiegeln */
     for (let i = 0; i <= n / 2; i++) add(i / n, big, true, 0);
-    for (let i = 0; i < n / 2; i++) { add((i + .5) / n, med, true, 0); for (const q of [.26, .74]) add((i + q) / n, tiny, false, even(half * .58)); }
+    for (let i = 0; i < n / 2; i++) { add((i + .5) / n, med, true, 0); if (kind === 'stars') for (const q of [.26, .74]) add((i + q) / n, tiny, false, even(half * .58)); }
     for (const v of at.values()) draw(...v);
   };
   if (BANDS.includes(kind)) {
     const from = mid + big + 2, run = (len, draw) => { const c = (len - 1) / 2, L = Math.floor(c) - from, f = band(kind, B, L); for (let a = len % 2 ? 0 : .5; c - a >= from; a++) for (let s = -half; s <= half; s++) if (f(a, s)) { draw(c - a, s); draw(c + a, s); } };
     run(W, (c, s) => { dot(mid - s, c); dot(H - 1 - mid + s, c); }); run(H, (r, s) => { dot(r, mid - s); dot(r, W - 1 - mid + s); });
-    for (const r of [mid, H - 1 - mid]) for (const c of [mid, W - 1 - mid]) for (const [x, y] of star(big, big >= 6)) dot(r + y, c + x);
+    corner(['waves', 'arches', 'vine', 'beads', 'chain', 'rope'].includes(kind) ? 'rings' : ['checks', 'meander', 'steps', 'bricks', 'castle'].includes(kind) ? 'squares' : 'diamonds');
   } else if (kind === 'zigzag') {
     /* Zackenband, spiegelgleich zur Mitte; an den Ecken sitzt ein Stern */
     const A = even(half - 2.5), line = (len, draw) => {
@@ -551,7 +589,7 @@ function makeFrame(kind, W, H) {
       for (let v = from; v <= (len - 1) / 2; v++) { const p = y(v), q = y(Math.min(v + 1, (len - 1) / 2)), lo = Math.round(Math.min(p, q)), hi = Math.round(Math.max(p, q)) + 1; for (let s = lo; s <= hi; s++) { draw(v, s); draw(len - 1 - v, s); } }
     };
     line(W, (c, s) => { dot(mid - s, c); dot(H - 1 - mid + s, c); }); line(H, (r, s) => { dot(r, mid - s); dot(r, W - 1 - mid + s); });
-    for (const r of [mid, H - 1 - mid]) for (const c of [mid, W - 1 - mid]) put(r, c, big, false), put(r, c, med, true);
+    corner('diamonds');
   } else {
     side(W, false, (c, s, R, y) => { put(mid + s, c, R, y); put(H - 1 - mid + s, c, R, y); });
     side(H, true, (r, s, R, y) => { put(r, mid + s, R, y); put(r, W - 1 - mid + s, R, y); });
@@ -594,12 +632,12 @@ function resized(p, W, H) {
 
 /* ============ Zustand ============ */
 let all = new Map(), P = null, hist = [], redoHist = [], errCount = 0, errMap = null;
-let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track', count: false, say: false, left: false, chunk: 0, gauge: null, since: 0, backup: 0, snooze: 0, intro: false };
+let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track', count: false, say: false, left: false, chunk: 0, gauge: null, since: 0, backup: 0, snooze: 0, intro: false, coach: true, check: 10, rate: .95 };
 
 /* t: gesamt, cur: laufende Reihe, sum und n: fertig gestoppte Reihen (ms) */
 const newTime = () => ({ t: 0, cur: 0, sum: 0, n: 0 });
 function makeProject(o) {
-  return Object.assign({ id: newId(), name: 'Neues Projekt', W: 40, H: 40, colors: ['#2c3e66', '#f1ebdd'], done: 0, seg: 0, notes: {}, gauge: null, time: newTime(), updated: Date.now() }, o,
+  return Object.assign({ id: newId(), name: 'Neues Projekt', W: 40, H: 40, colors: ['#2c3e66', '#f1ebdd'], done: 0, seg: 0, notes: {}, gauge: null, time: newTime(), checked: 0, border: null, updated: Date.now() }, o,
     { grid: o.grid || new Uint8Array((o.W || 40) * (o.H || 40)) });
 }
 function example() {
@@ -764,6 +802,10 @@ function render() {
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.strokeRect(sx, ry, q.n * s, s);
         ctx.strokeStyle = '#e5261a'; ctx.lineWidth = 3; ctx.strokeRect(sx, ry, q.n * s, s);
       }
+    }
+    if (track && cur && voice && !meta.count) {
+      const sx = x + (meta.left ? voice.from : W - voice.from - voice.n) * s, ry = y + (H - cur) * s;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.strokeRect(sx, ry, voice.n * s, s); ctx.strokeStyle = '#e5261a'; ctx.lineWidth = 4; ctx.strokeRect(sx, ry, voice.n * s, s);
     }
     if (!track && stroke && stroke.cells) {
       ctx.fillStyle = P.colors[pen.ink]; const z = Math.max(s, 1.5);
@@ -946,21 +988,24 @@ function ui() {
     for (const [id, on] of [['cntBtn', meta.count], ['sayBtn', meta.say], ['clkBtn', clock]]) { $(id).classList.toggle('has', !!on); $(id).setAttribute('aria-pressed', String(!!on)); }
     showClock();
     $('back').disabled = !P.done && !(meta.count && P.seg); $('next').disabled = fin;
-    const box = $('text'); box.replaceChildren(); box.scrollTop = 0;
-    if (fin) box.append(h('p', {}, `Alle ${H} Reihen sind gehäkelt.`));
+    const box = $('text'); box.replaceChildren(); box.scrollTop = 0; if (voice) queueMicrotask(() => voice && showVoice());
+    if (fin) { const b = goodBorder(P.border), n = b && borderSteps(P, b).length; box.append(h('p', {}, `Alle ${H} Reihen sind gehäkelt.`), card(!b || !b.done ? 'Jetzt fehlt noch der Rand, der die Fadenenden versteckt.' : b.done >= n ? 'Der Doppelrand ist fertig.' : `Doppelrand: Schritt ${b.done + 1} von ${n}`, [['Doppelrand', dlgBorder, true]])); }
     else {
+      const tip = meta.count && P.seg ? null : coachTip(cur);
+      if (countDue()) box.append(card(`Zähl kurz nach: ${P.W} Maschen?`, [['Stimmt', () => { P.checked = P.done; ui(); save(P); }, true], ['Nein', dlgCount]]));
+      if (tip) box.append(card(tip.short, [['Zeigen', () => dlgCoach(cur), true]]));
       if (note) box.append(h('p', { class: 'note' }, note));
       const runs = rowRuns(P.grid, P.W, cur), p = h('p', { id: 'instr' });
       if (meta.count) {
         const q = section(), runs = secs(cur), now = runs[P.seg], rest = runs.slice(P.seg + 1, P.seg + 6).map(runText).join(', ');
-        box.append(h('p', { class: 'now' }, runText(now), now[3] > 1 ? h('small', {}, `  Teil ${now[2]} von ${now[3]}`) : null), h('p', { class: 'rest' }, `Masche ${q.from + 1}${q.n > 1 ? ' bis ' + (q.from + q.n) : ''} von ${P.W}, Abschnitt ${P.seg + 1} von ${runs.length}`), h('p', { class: 'rest' }, rest ? 'Danach: ' + rest + (runs.length > P.seg + 6 ? ' …' : '') : 'Letzter Abschnitt der Reihe'));
+        box.append(h('p', { class: 'now' }, h('span', { 'data-k': 'now' }, runText(now)), now[3] > 1 ? h('small', {}, `  Teil ${now[2]} von ${now[3]}`) : null), h('p', { class: 'rest' }, `Masche ${q.from + 1}${q.n > 1 ? ' bis ' + (q.from + q.n) : ''} von ${P.W}, Abschnitt ${P.seg + 1} von ${runs.length}`), h('p', { class: 'rest' }, rest ? 'Danach: ' + rest + (runs.length > P.seg + 6 ? ' …' : '') : 'Letzter Abschnitt der Reihe'));
         $('next').textContent = P.seg + 1 < runs.length ? 'Abschnitt fertig' : 'Reihe fertig'; updateTools(); return;
       }
-      const tok = (q, post) => h('span', { class: 'tok' + (q[1] ? ' stb' : '') }, runText(q) + post);
+      const tok = (q, k) => h('span', { class: 'tok' + (q[1] ? ' stb' : ''), 'data-k': k }, runText(q));
       compress(runs).forEach((gr, n, arr) => {
         const end = n < arr.length - 1 ? ', ' : '';
-        if (gr.n === 1) p.append(tok(gr.runs[0], ''), end);
-        else { p.append(h('span', { class: 'tok' }, `${gr.n} x (`)); gr.runs.forEach((q, m) => p.append(tok(q, ''), m < gr.runs.length - 1 ? ', ' : ')' + end)); }
+        if (gr.n === 1) p.append(tok(gr.runs[0], n + '_0'), end);
+        else { p.append(h('span', { class: 'tok', 'data-k': n + '_h' }, `${gr.n} x`), ' ('); gr.runs.forEach((q, m) => p.append(tok(q, `${n}_${m}`), m < gr.runs.length - 1 ? ', ' : ')' + end)); }
       });
       const stb = runs.reduce((t, q) => t + (q[1] ? q[0] : 0), 0), sum = runs.reduce((t, q) => t + q[0], 0);
       box.append(p, h('p', { class: 'sum' }, `Gesamt: ${sum} Maschen (${sum - stb} fM, ${stb} Stb)`));
@@ -971,6 +1016,7 @@ function ui() {
   $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
   ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
+function card(text, acts) { return h('div', { class: 'card' }, h('span', {}, text), ...acts.map(([l, f, main]) => h('button', { class: main ? 'primary' : '', onclick: e => { e.stopPropagation(); f(); } }, l))); }
 function openProject(p) {
   flushTime(); clock = 0; p.time = p.time || newTime(); p.seg = p.seg || 0; if (pen.tool === 'paste') pen.tool = 'x'; pen.sel = null; stroke = null;
   P = p; $('toast').className = ''; hist = []; redoHist = []; meta.current = p.id;
@@ -1009,30 +1055,160 @@ function stepBack() {
 
 /* ============ Vorlesen ============ */
 const spoken = ([n, x]) => x ? `${n} Stäbchen` : n === 1 ? 'eine feste Masche' : `${n} feste Maschen`;
-function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ohne Sprachausgabe */ } }
-/* Sätze einzeln, weil Chrome lange Texte nach etwa 15 Sekunden abbricht */
+/* Stelle, die gerade vorgelesen wird: Textstück key, im Chart n Maschen ab from */
+let voice = null, sayRun = 0, sayKeep = [];
+const sayRate = () => Number.isFinite(meta.rate) ? clamp(meta.rate, .5, 1.5) : .95;
+function hush() { sayRun++; sayKeep = []; if (voice) { voice = null; showVoice(); } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ohne Sprachausgabe */ } }
+/* Jedes Stück ist eine eigene Ansage. So weiß die App genau, wo sie ist, und Chrome bricht lange Texte nicht ab. */
 function speechParts(withRow) {
-  if (P.done >= P.H) return ['Alle Reihen sind fertig.'];
-  const r = P.done + 1, runs = rowRuns(P.grid, P.W, r), out = withRow ? [`Reihe ${r}, Farbe ${rowIsA(r) ? 'A' : 'B'}.`] : [];
-  if (meta.count) { section(); const q = secs(r)[P.seg]; out.push(spoken(q) + (q[3] > 1 ? `, Teil ${q[2]} von ${q[3]}` : '') + '.'); return out; }
-  let line = [];
-  const flush = () => { if (line.length) out.push(line.join(', ') + '.'); line = []; };
-  for (const g of compress(runs)) {
-    if (g.n > 1) { flush(); out.push(`${g.n} mal: ${g.runs.map(spoken).join(', ')}.`); }
-    else { line.push(spoken(g.runs[0])); if (line.length === 6) flush(); }
-  }
-  flush(); return out;
+  if (P.done >= P.H) return [{ text: 'Alle Reihen sind fertig.' }];
+  const r = P.done + 1, out = withRow ? [...(countDue() ? [{ text: `Bitte nachzählen: ${P.W} Maschen.` }] : []), { text: `Reihe ${r}, Farbe ${rowIsA(r) ? 'A' : 'B'}.` }] : [];
+  if (meta.count) { const at = section(), q = secs(r)[P.seg]; out.push({ text: spoken(q) + (q[3] > 1 ? `, Teil ${q[2]} von ${q[3]}` : '') + '.', key: 'now', from: at.from, n: at.n }); return out; }
+  let from = 0, after = false;
+  compress(rowRuns(P.grid, P.W, r)).forEach((g, i) => {
+    const len = g.runs.reduce((s, q) => s + q[0], 0), pre = after ? 'Danach ' : ''; after = g.n > 1;
+    if (g.n > 1) out.push({ text: `${pre}${g.n} mal:`, key: i + '_h', from, n: len * g.n });
+    let at = from; g.runs.forEach((q, m) => { out.push({ text: (g.n > 1 ? '' : pre) + spoken(q) + '.', key: `${i}_${m}`, from: at, n: q[0] }); at += q[0]; });
+    from += len * g.n;
+  });
+  return out;
 }
+const germanVoice = () => speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
+function utter(text) { const u = new SpeechSynthesisUtterance(text), v = germanVoice(); u.lang = 'de-DE'; if (v) u.voice = v; u.rate = sayRate(); return u; }
 function say(withRow) {
   if (!meta.say || !window.speechSynthesis) return;
   hush();
-  const voice = speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
-  for (const s of speechParts(withRow)) { const u = new SpeechSynthesisUtterance(s); u.lang = 'de-DE'; if (voice) u.voice = voice; u.rate = .95; speechSynthesis.speak(u); }
+  const run = sayRun, parts = speechParts(withRow);
+  sayKeep = parts.map((q, i) => {
+    const u = utter(q.text);
+    u.onstart = () => { if (run !== sayRun) return; voice = q.key ? q : null; showVoice(true); };
+    if (i === parts.length - 1) u.onend = () => { if (run === sayRun) { voice = null; showVoice(); toCurrent(); } };
+    u.onerror = () => { if (run === sayRun) { voice = null; showVoice(); } };
+    return u;
+  });
+  for (const u of sayKeep) speechSynthesis.speak(u);
 }
+/* Vorgelesenes Stück im Text und im Chart hervorheben */
+function showVoice(follow) {
+  const box = $('text'); for (const e of box.querySelectorAll('.say')) e.classList.remove('say');
+  if (voice) {
+    const e = box.querySelector(`[data-k="${voice.key}"]`);
+    if (e) { e.classList.add('say'); const a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
+    if (follow && meta.mode === 'track' && !meta.count && cw) {
+      const pw = cw - GR, x0 = V.x + (meta.left ? voice.from : P.W - voice.from - voice.n) * V.s, x1 = x0 + voice.n * V.s;
+      if (x0 < PADL || x1 > pw - 4) { const edge = (meta.left ? voice.from : P.W - voice.from) * V.s; moveTo({ s: V.s, x: pw * (meta.left ? .3 : .82) - edge, y: (ch - GB) / 2 - (P.H - P.done - .5) * V.s }); }
+    }
+  }
+  draw();
+}
+
+/* ============ Starthilfe und Zählkontrolle ============ */
+/* Die ersten zwei Reihen mit Stäbchen, dort wird der Einstich erklärt */
+function firstStb(n = 2) { const out = []; for (let i = P.grid.indexOf(1); i >= 0 && out.length < n;) { const r = Math.floor(i / P.W); out.push(r + 1); i = P.grid.indexOf(1, (r + 1) * P.W); } return out; }
+function coachTip(r) {
+  if (!meta.coach) return null;
+  const A = P.W + 1, side = meta.left ? 'links' : 'rechts', far = meta.left ? 'rechts' : 'links';
+  if (r === 1) return { short: `Anschlag: ${A} Luftmaschen in Farbe A`, title: 'Anschlag und Reihe 1', steps: [`Mit Farbe A ${A} Luftmaschen anschlagen. Das sind ${P.W} Maschen und 1 Luftmasche zum Hochkommen.`,
+    `Ab der 2. Luftmasche neben der Nadel in jede Luftmasche 1 feste Masche häkeln. Das ergibt ${P.W} Maschen und ist schon Reihe 1.`, 'Faden etwa 15 cm lang abschneiden und durchziehen. Nicht wenden: Die Seite, die du gerade siehst, ist ab jetzt die Vorderseite.',
+    `Für Geübte: Statt Luftmaschen gleich ${P.W} feste Maschen ohne Luftmaschenkette häkeln. Der Anfang wird dann dehnbarer.`] };
+  if (r === 2) return { short: `Neuer Faden in Farbe B, wieder ${side} anfangen`, title: 'Reihe 2 und jeder Farbwechsel', steps: [`Die Arbeit nicht wenden. Farbe B ${side} in der ersten Masche anschlingen und 1 Luftmasche häkeln.`, 'Die erste Masche als normale feste Masche durch beide Maschenglieder häkeln.',
+    'Alle mittleren festen Maschen nur ins hintere Maschenglied häkeln. Das vordere bleibt frei, dort kommen später die Stäbchen hinein.', `Die letzte Masche ${far} wieder durch beide Maschenglieder. Faden etwa 15 cm lang abschneiden und durchziehen. So endet jede Reihe.`] };
+  const f = firstStb(), k = f.indexOf(r);
+  if (k < 0) return null;
+  return { short: k ? 'Bei Stäbchen die Masche dahinter auslassen' : 'Erste Stäbchen: So geht der Einstich', title: 'Stäbchen 2 Reihen tiefer', draw: true, steps: [`Das Stäbchen kommt in das freie vordere Maschenglied von Reihe ${r - 2}. Diese Reihe hat dieselbe Farbe wie dein Faden.`, `In Reihe ${r - 1} die Masche direkt hinter dem Stäbchen auslassen. Sie zählt nicht mit.`,
+    'Danach normal weiter: die nächste feste Masche ins hintere Maschenglied der Masche daneben.', `Die Maschenzahl bleibt immer ${P.W}. Wird sie größer, wurde meist eine Masche hinter einem Stäbchen mitgehäkelt.`] };
+}
+/* Schema: Reihe r mit einem Stäbchen, gestrichelt die ausgelassene Masche */
+function stitchDrawing(r) {
+  const a = P.colors[rowIsA(r) ? 0 : 1], b = P.colors[rowIsA(r) ? 1 : 0], S = 46, cells = [], ink = c => isDark(c) ? '#fff' : '#111';
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const skip = y === 1 && x === 2, c = y === 1 ? b : a; cells.push(`<rect x="${70 + x * S + 2}" y="${y * S + 2}" width="${S - 4}" height="${S - 4}" rx="9" fill="${c}" stroke="var(--line)"/>` + (skip ? `<rect x="${70 + x * S + 6}" y="${y * S + 6}" width="${S - 12}" height="${S - 12}" rx="7" fill="none" stroke="#e5261a" stroke-width="3" stroke-dasharray="5 4"/>` : '')); }
+  const d = h('div', { class: 'draw', role: 'img', 'aria-label': `Das Stäbchen in Reihe ${r} reicht über Reihe ${r - 1} hinweg in Reihe ${r - 2}. Die Masche dahinter ist gestrichelt.` }), m = 70 + 2.5 * S;
+  d.innerHTML = `<svg viewBox="0 0 304 138">${cells.join('')}${[[ink(a), 9], [a, 4]].map(([c, w]) => `<path d="M${m} 18V${2 * S + 24}m-10-12 10 12 10-12" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}${[0, 1, 2].map(y => `<text x="0" y="${y * S + 28}" fill="var(--ink)" font-size="14">Reihe ${r - y}</text>`).join('')}</svg>`;
+  return d;
+}
+function dlgCoach(r) {
+  const q = coachTip(r); if (!q) return;
+  const d = sheet(q.title, q.draw ? stitchDrawing(r) : '', h('ol', { class: 'steps' }, q.steps.map(s => h('li', {}, s))), h('div', { class: 'acts' }, h('button', { onclick: () => { meta.coach = false; d.close(); ui(); save(null); toast('Starthilfe aus. Einschalten: Menü, „Häkeln einstellen“.'); } }, 'Nicht mehr zeigen'), h('button', { class: 'primary', onclick: () => d.close() }, 'Verstanden')));
+}
+/* Nachzählen: alle paar Reihen und mit Starthilfe auch nach Reihe 1 und der ersten Reihe mit Stäbchen */
+function countDue() {
+  const n = P.done; if (!n || n >= P.H || !meta.check || P.checked === n || meta.count && P.seg) return false;
+  return n % meta.check === 0 || meta.coach && (n === 1 || n === firstStb(1)[0]);
+}
+function countHelp(have) {
+  const d = have - P.W, r = P.done, stb = rowRuns(P.grid, P.W, r).reduce((s, q) => s + (q[1] ? q[0] : 0), 0), n = Math.abs(d), one = n === 1;
+  if (!d) return [`${P.W} Maschen stimmen. Du kannst weiterhäkeln.`];
+  return [`${n} ${one ? 'Masche' : 'Maschen'} zu ${d > 0 ? 'viel' : 'wenig'} in Reihe ${r}.`, ...(d > 0 ? [stb ? `In dieser Reihe sind ${stb} Stb. Prüfe zuerst, ob hinter jedem eine Masche ausgelassen wurde.` : 'Diese Reihe hat keine Stäbchen. Wurde in eine Masche zweimal eingestochen?', 'Schau auch auf die erste Masche: Die Luftmasche am Anfang zählt nicht mit.']
+    : ['Prüfe zuerst die letzte Masche der Reihe, sie wird leicht übersehen.', stb ? `Wurde neben einem der ${stb} Stb mehr als eine Masche ausgelassen?` : 'Wurde irgendwo eine Masche übersprungen?']),
+    r > 1 ? `Findest du nichts, zähle Reihe ${r - 1}. Stimmt sie, liegt der Fehler in Reihe ${r}: nur diese Reihe aufribbeln.` : 'Bei Reihe 1 lohnt es sich, neu anzufangen.'];
+}
+function dlgCount() {
+  const f = field(`Wie viele Maschen hat Reihe ${P.done}?`, { type: 'number', inputMode: 'numeric', min: 1, max: 9999 }), out = h('div', { role: 'status', id: 'countOut' });
+  const back = h('button', { onclick: () => { d.close(); go(P.done - 1); } }, `Reihe ${P.done} neu häkeln`), ok = h('button', { class: 'primary', onclick: () => { P.checked = P.done; d.close(); ui(); save(P); } }, 'Erledigt, weiter');
+  f.i.addEventListener('input', () => { const v = f.i.value; out.replaceChildren(...(/^\d{1,4}$/.test(v) && +v ? countHelp(+v).map((s, i) => h('p', {}, i ? s : h('b', {}, s))) : [])); });
+  const d = sheet('Maschen nachzählen', h('p', {}, `Richtig sind ${P.W} Maschen. Zähl in Zehnergruppen, Maschenmarkierer helfen dabei.`), f.el, out, h('div', { class: 'acts' }, back, ok));
+}
+
+/* ============ Doppelrand ============
+   Kettmaschen rundum (oben und unten ohne die beiden Randmaschen, seitlich 1 je Reihe), dann Rückseite, Vorderseite, schließen.
+   fM: je Runde und Seite 2 Maschen mehr, Ecke 1 Lm. Stb: je Seite erst 2, dann je Runde 4 mehr, Ecke 2 Lm. */
+function goodBorder(b) { return b && typeof b === 'object' && (b.kind === 'fm' || b.kind === 'stb') && Number.isInteger(b.n) && b.n >= 1 && b.n <= 12 && Number.isInteger(b.done) && b.done >= 0 && b.done < 99 ? { kind: b.kind, n: b.n, fit: !!b.fit, ink: b.ink ? 1 : 0, done: b.done } : null; }
+const gaugeOf = p => p.gauge && p.gauge.st > 0 && p.gauge.rows > 0 ? p.gauge : null;
+/* Maschen je Seite in der Kettmaschenrunde: [oben und unten, links und rechts] */
+function borderBase(p, b) { const g = gaugeOf(p); return [p.W - 2, b.fit && g ? Math.max(2, Math.round(p.H * g.st / g.rows)) : p.H]; }
+const borderSide = (n0, k, b) => !k ? n0 : b.kind === 'fm' ? n0 + 2 * (k - 1) : n0 + Math.min(2, n0) + 4 * (k - 1);
+function borderCm(p, b) { const g = gaugeOf(p); return b.n * 10 / (g ? g.st : 18) * (b.kind === 'fm' ? .95 : 1.9); }
+/* Maschen seitlich verteilen: H Reihen auf n Maschen */
+function spread(H, n) {
+  if (n === H) return 'in jede Reihe 1 Masche';
+  if (n < H) { const x = H - n; return x * 2 <= H ? `1 Masche je Reihe, dabei ${x} ${x === 1 ? 'Reihe' : 'Reihen'} gleichmäßig auslassen (etwa jede ${Math.round(H / x)}.)` : `${n} Maschen gleichmäßig auf ${H} Reihen verteilen`; }
+  const x = n - H; return x <= H ? `1 Masche je Reihe, dabei in ${x} ${x === 1 ? 'Reihe' : 'Reihen'} gleichmäßig verteilt 2 Maschen (etwa jede ${Math.round(H / x)}.)` : `${n} Maschen gleichmäßig auf ${H} Reihen verteilen`;
+}
+function borderSteps(p, b) {
+  const [w0, s0] = borderBase(p, b), M = b.kind === 'fm' ? 'fM' : 'Stb', lm = b.kind === 'fm' ? 1 : 2, col = `Farbe ${'AB'[b.ink]}`, out = [];
+  const sum = k => 2 * (borderSide(w0, k, b) + borderSide(s0, k, b)), sides = (k, m) => `Oben und unten je ${borderSide(w0, k, b)} ${m}, links und rechts je ${borderSide(s0, k, b)} ${m}.`;
+  out.push({ t: 'Kettmaschenrunde', n: sum(0), x: [`Vorderseite, ${col}, Nadel eine halbe Nummer kleiner. Alle Fadenenden nach außen legen.`, sides(0, 'Km'), 'Oben und unten die erste und letzte Masche der Reihe auslassen.', `Seitlich zwischen Randmasche und Muster einstechen: ${spread(p.H, s0)}.`, 'Locker häkeln, damit sich nichts zusammenzieht. Faden abschneiden.'] });
+  for (const back of [true, false]) for (let k = 1; k <= b.n; k++) {
+    const x = [k === 1 ? `${back ? 'Arbeit wenden, du siehst die Rückseite' : 'Wieder die Vorderseite nach oben'}. ${col} ${back ? 'hinten' : 'vorn'} in einer Kettmasche anschlingen, ${lm} Lm.` : `Gleiche Richtung weiter, mit ${lm} Lm beginnen.`, sides(k, M)];
+    if (b.kind === 'fm') x.push(k === 1 ? 'In jede Kettmasche 1 fM, an jeder Ecke 1 Lm dazwischen.' : 'In jede Masche 1 fM ins hintere Maschenglied. In jede Eck-Luftmasche: 1 fM, 1 Lm, 1 fM.');
+    else x.push(k === 1 ? 'In jede Kettmasche 1 Stb. In die erste und letzte Masche jeder Seite 2 Stb, an der Ecke 2 Lm dazwischen.' : 'In jede Masche 1 Stb. In jeden Eckbogen: 2 Stb, 2 Lm, 2 Stb.');
+    x.push(back ? k === b.n ? 'Mit 1 Km schließen und den Faden abschneiden.' : 'Mit 1 Km zur Runde schließen.' : k === b.n ? 'Mit 1 Km schließen. Faden nicht abschneiden, er schließt gleich den Rand.' : 'Mit 1 Km zur Runde schließen.');
+    out.push({ t: `${back ? 'Rückseite' : 'Vorderseite'}, Runde ${k} von ${b.n}`, n: sum(k), lm: 4 * lm, x });
+  }
+  out.push({ t: 'Fadenenden kürzen', x: [`Es sind etwa ${2 * p.H} Enden. Je zwei benachbarte verknoten.`, 'Dann auf 2 cm kürzen und zwischen die beiden Randlagen legen.'] });
+  out.push({ t: 'Rand schließen', n: sum(b.n), lm: 4 * lm, x: ['Beide Lagen aufeinanderlegen, Vorderseite oben.', sides(b.n, 'Km'), 'Jeweils durch die zwei Maschenglieder stechen, die innen nebeneinanderliegen. Die Enden dabei in den Rand schieben.', `An jeder Ecke ${lm} Km in die Luftmaschen. Zum Schluss Faden abschneiden und vernähen.`] });
+  return out;
+}
+/* Garn für beide Lagen, nach dem Gewicht der Maschenprobe */
+function borderYarn(p, b) { const g = gaugeOf(p); if (!g || !g.g) return null; const w = p.W / g.st * 10, hh = p.H / g.rows * 10, c = borderCm(p, b); return (2 * (w + hh) * c + 4 * c * c) * 2 / 100 * g.g * 1.1; }
+function dlgBorder() {
+  const b = goodBorder(P.border) || { kind: 'fm', n: 5, fit: false, ink: 0, done: 0 }, body = h('div', {}), g = gaugeOf(P), keep = () => { P.border = { ...b }; save(P); ui(); };
+  const seg = (label, opts, get, set) => h('div', { class: 'seg', role: 'group', 'aria-label': label, style: 'margin-bottom:8px' }, opts.map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(get() === v), onclick: () => { if (get() === v) return; set(v); keep(); show(); } }, l)));
+  const cm1 = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const show = () => {
+    const st = borderSteps(P, b), [, s1] = borderBase(P, { ...b, fit: true }), cm = borderCm(P, b), y = borderYarn(P, b); b.done = clamp(b.done, 0, st.length);
+    const q = st[b.done], open = !b.done, kids = [];
+    if (open) {
+      kids.push(h('p', {}, 'Zwei Randlagen nehmen die Fadenenden in die Mitte. So musst du sie nicht vernähen.'), seg('Masche', [['fm', 'Feste Maschen'], ['stb', 'Stäbchen']], () => b.kind, v => { b.kind = v; b.n = v === 'fm' ? Math.min(12, b.n * 2) : Math.max(1, Math.round(b.n / 2)); }),
+        h('div', { class: 'count' }, h('button', { 'aria-label': 'Eine Runde weniger', disabled: b.n <= 1, onclick: () => { b.n--; keep(); show(); } }, '−'), h('span', { id: 'brN' }, h('b', {}, `${b.n} ${b.n === 1 ? 'Runde' : 'Runden'} je Lage`), h('small', {}, `etwa ${cm1(cm)} cm breit${g ? '' : ' (ohne Maschenprobe geschätzt)'}`)), h('button', { 'aria-label': 'Eine Runde mehr', disabled: b.n >= 12, onclick: () => { b.n++; keep(); show(); } }, '+')));
+      if (cm < 2.2) kids.push(h('p', { class: 'err' }, 'So schmal schauen 2 cm lange Fadenenden heraus. Nimm mehr Runden.'));
+      kids.push(seg('Farbe', [[0, 'Farbe A'], [1, 'Farbe B']], () => b.ink, v => { b.ink = v; }));
+      if (g && s1 !== P.H) { const i = h('input', { type: 'checkbox', checked: b.fit, id: 'brFit' }); i.addEventListener('change', () => { b.fit = i.checked; keep(); show(); }); kids.push(h('label', { class: 'check' }, i, 'Seiten an Maschenprobe anpassen'), h('p', {}, h('small', {}, `Üblich ist 1 Masche je Reihe, hier ${P.H}. Nach deiner Maschenprobe wären ${s1} rechnerisch flacher. Nützlich, wenn sich der Rand an den Seiten ${s1 < P.H ? 'wellt' : 'zusammenzieht'}.`))); }
+      kids.push(h('p', {}, h('small', {}, y ? `Garn für den Rand: etwa ${Math.ceil(y / 5) * 5} g, eher reichlich geschätzt.` : 'Für den Garnbedarf im Garnrechner das Gewicht der Maschenprobe eintragen.')));
+    }
+    if (q) kids.push(h('div', { class: 'step', id: 'brStep' }, h('small', {}, `Schritt ${b.done + 1} von ${st.length}`), h('h3', {}, q.t), q.n ? h('p', {}, h('b', {}, `${q.n} Maschen in der Runde`), q.lm ? `, dazu ${q.lm} Lm an den Ecken` : '') : '', h('ul', { class: 'steps' }, q.x.map(s => h('li', {}, s)))));
+    else kids.push(h('p', { id: 'brStep' }, h('b', {}, 'Der Rand ist fertig. Glückwunsch!')));
+    kids.push(h('div', { class: 'acts stick' }, h('button', { disabled: !b.done, onclick: () => { b.done--; keep(); show(); top(); } }, 'Zurück'), q ? h('button', { class: 'primary', onclick: () => { b.done++; keep(); show(); top(); } }, 'Schritt fertig') : h('button', { class: 'primary', onclick: () => d.close() }, 'Schließen')));
+    body.replaceChildren(...kids);
+  };
+  const top = () => { const e = body.parentElement; if (e) e.scrollTop = 0; d.scrollTop = 0; };
+  const d = sheet('Doppelrand', body); show();
+}
+
 function toggleSay() {
   if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true);
   meta.say = !meta.say; ui(); save(null);
-  if (meta.say) { say(true); toast('Vorlesen an. Auf den Text tippen wiederholt die Ansage.'); } else hush();
+  if (meta.say) { say(true); toast('Vorlesen an. Text antippen wiederholt. Tempo: Menü, „Häkeln einstellen“.'); } else hush();
 }
 
 /* ============ Zeitmesser ============ */
@@ -1332,6 +1508,7 @@ function dlgMenu() {
     h('button', { onclick: run(dlgReal) }, 'Ansicht wie gehäkelt'),
     h('button', { onclick: run(dlgSet) }, 'Häkeln einstellen'),
     h('button', { onclick: run(dlgYarn) }, 'Garnrechner'),
+    h('button', { onclick: run(dlgBorder) }, 'Doppelrand'),
     h('button', { onclick: run(dlgTime) }, 'Zeit und Fortschritt'),
     h('button', { onclick: run(dlgPdf) }, 'Als PDF ausgeben'),
     h('button', { onclick: run(() => dlgBackup(P)) }, 'Sichern und weiterleiten'),
@@ -1353,12 +1530,15 @@ function dlgHelp() {
     ['Abschnitte', 'Zählt innerhalb der Reihe: „Abschnitt fertig“ springt von „14 Stb“ zum nächsten Stück. Im Chart ist der Abschnitt rot umrandet.'],
     ['Farben der App', 'Im Menü eine Farbvorlage antippen oder Hauptfarbe, Hintergrund und Markierung selbst wählen. Hell und Dunkel funktionieren weiter.'],
     ['Maschenprobe', 'Beim Bild und im Garnrechner eintragen. Die App gleicht damit aus, dass Maschen meist nicht quadratisch sind.'],
-    ['Häkeln einstellen', 'Linkshänder-Modus und lange Abschnitte in Teile von 10 bis 50 Maschen zerlegen.'],
-    ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Auf den Text tippen wiederholt die Ansage.'],
+    ['Starthilfe', 'Erklärt den Anschlag, den Farbwechsel und die ersten Stäbchen direkt über der Anleitung. Abschalten unter „Häkeln einstellen“.'],
+    ['Nachzählen', 'Alle paar Reihen fragt die App nach der Maschenzahl. Bei „Nein“ die gezählte Zahl eingeben, dann nennt sie die wahrscheinliche Ursache.'],
+    ['Doppelrand', 'Im Menü. Rechnet die Maschen je Seite aus und führt Runde für Runde durch den Rand, der die Fadenenden versteckt. Km = Kettmasche, Lm = Luftmasche.'],
+    ['Häkeln einstellen', 'Starthilfe, Nachzählen, Linkshänder-Modus und lange Abschnitte in Teile von 10 bis 50 Maschen zerlegen.'],
+    ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Die vorgelesene Stelle ist im Text und im Chart markiert. Auf den Text tippen wiederholt die Ansage. Das Tempo stellst du unter „Häkeln einstellen“ ein.'],
     ['Zeit', '▶ startet, ■ hält an. Im Menü unter „Zeit und Fortschritt“ steht die geschätzte Restzeit.'],
     ['Malwerkzeuge', 'Im Modus „Bearbeiten“ unter „Werkzeug“. Mit einem Finger malen, mit zwei Fingern verschieben und zoomen. Kanten rasten auf häkelbare Reihen ein. „Auswählen“ kopiert, spiegelt und füllt einen Bereich.'],
     ['Bild zuschneiden', 'Nach dem Auswählen eines Bildes auf „Bild zuschneiden“ tippen. Ecken und Kanten lassen sich ziehen, das Seitenverhältnis lässt sich festlegen.'],
-    ['Rahmen', 'Beim Bild lässt sich ein Rahmen wählen, mit 25 Mustern von Sternen bis Mäander. Die App zeichnet ihn maschengenau und symmetrisch. Ein Rahmen, der schon im Bild ist, wird nach Möglichkeit erkannt und ersetzt.'],
+    ['Rahmen', 'Beim Bild lässt sich ein Rahmen wählen, mit 50 Mustern von Sternen bis Mäander. Die App zeichnet ihn maschengenau und symmetrisch. Ein Rahmen, der schon im Bild ist, wird nach Möglichkeit erkannt und ersetzt.'],
     ['Korrigieren', 'Im Modus „Bearbeiten“ macht „Korrigieren“ das ganze Muster häkelbar und entfernt auf Wunsch Flecken. Konturen werden dabei um höchstens wenige Reihen verschoben, nicht unterbrochen. Die äußerste Masche links und rechts wechselt immer die Farbe, weil dort kein Stäbchen möglich ist.'],
     ['Markierungen', 'Gelb: aktuelle Reihe. Strich neben der Reihennummer: Reihe mit Notiz. Rot: nicht häkelbar.'],
     ['Sicherung', 'Die Projekte liegen nur in diesem Browser. Beim Löschen der Websitedaten gehen sie verloren, deshalb regelmäßig „Alle sichern“ nutzen.']
@@ -1428,7 +1608,7 @@ function dlgSize() {
 /* ============ Export und Import ============ */
 function toJson(ps) {
   return JSON.stringify({ format: 'mosaikhaekeln', version: 1, exportedAt: new Date().toISOString(), info: 'rows: Reihe 1 zuerst, je Reihe Masche 1 zuerst, X = Staebchen',
-    projects: ps.map(p => ({ id: p.id, name: p.name, width: p.W, height: p.H, colors: p.colors, done: p.done, section: p.seg || 0, notes: p.notes, gauge: p.gauge || null, time: p.time || null, updated: p.updated,
+    projects: ps.map(p => ({ id: p.id, name: p.name, width: p.W, height: p.H, colors: p.colors, done: p.done, section: p.seg || 0, notes: p.notes, gauge: p.gauge || null, time: p.time || null, checked: p.checked || 0, border: p.border || null, updated: p.updated,
       rows: Array.from({ length: p.H }, (_, r) => Array.from(p.grid.subarray(r * p.W, (r + 1) * p.W), v => v ? 'X' : '.').join('')) })) }).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 const goodGauge = g => g && typeof g === 'object' && GAUGE.every(([k]) => g[k] === undefined || g[k] === null || Number.isFinite(g[k]) && g[k] > 0 && g[k] < 1e5) ? Object.fromEntries(GAUGE.map(([k]) => [k, g[k] || null])) : null;
@@ -1453,7 +1633,7 @@ function fromJson(text) {
     if (!p.notes || typeof p.notes !== 'object' || Array.isArray(p.notes)) bad('Notizen ungültig');
     for (const k in p.notes) { if (!/^\d+$/.test(k) || !int(+k, 1, p.height) || typeof p.notes[k] !== 'string') bad('Notizen ungültig'); notes[+k] = p.notes[k]; }
     const grid = new Uint8Array(p.width * p.height); p.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === 'X') grid[j * p.width + i] = 1; });
-    return makeProject({ id: p.id, name: p.name.trim().slice(0, 80), W: p.width, H: p.height, colors: p.colors.map(c => c.toLowerCase()), done: p.done, seg: int(p.section, 0, p.width) ? p.section : 0, notes, gauge: goodGauge(p.gauge), time: goodTime(p.time), grid, updated: int(p.updated, 0, 1e14) ? p.updated : Date.now() });
+    return makeProject({ id: p.id, name: p.name.trim().slice(0, 80), W: p.width, H: p.height, colors: p.colors.map(c => c.toLowerCase()), done: p.done, seg: int(p.section, 0, p.width) ? p.section : 0, notes, gauge: goodGauge(p.gauge), time: goodTime(p.time), checked: int(p.checked, 0, p.height) ? p.checked : 0, border: goodBorder(p.border), grid, updated: int(p.updated, 0, 1e14) ? p.updated : Date.now() });
   });
 }
 /* Lesbare Sicherung mit Anleitung. Die Datenzeile am Ende macht sie importierbar. */
@@ -1602,7 +1782,13 @@ function dlgSet() {
   const keepPlace = fn => { const q = section(), at = q ? q.from : 0; fn(); if (q) { const l = secs(P.done + 1); let n = 0, k = 0; while (k < l.length - 1 && n + l[k][0] <= at) n += l[k++][0]; P.seg = k; } ui(); toCurrent(); save(P); };
   left.addEventListener('change', () => { meta.left = left.checked; P.seg = 0; ui(); toCurrent(); save(P); });
   const sizes = h('div', { class: 'seg', role: 'group', 'aria-label': 'Abschnitte teilen' }, [[0, 'Aus'], [10, '10'], [20, '20'], [25, '25'], [50, '50']].map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(meta.chunk === v), onclick: e => { keepPlace(() => { meta.chunk = v; }); for (const b of sizes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
-  sheet('Häkeln einstellen', h('label', { class: 'check' }, left, 'Ich häkle mit links'), h('p', {}, h('small', {}, 'Maschen und Anleitung laufen dann von links nach rechts. Das fertige Bild bleibt gleich, es wird nicht gespiegelt.')),
+  const coach = h('input', { type: 'checkbox', checked: meta.coach, id: 'coachBox' }); coach.addEventListener('change', () => { meta.coach = coach.checked; ui(); save(null); });
+  const every = h('div', { class: 'seg', role: 'group', 'aria-label': 'Ans Zählen erinnern' }, [[0, 'Aus'], [2, '2'], [5, '5'], [10, '10'], [20, '20']].map(([v, l]) => h('button', { style: 'flex:1;padding:0 4px', 'aria-pressed': String(meta.check === v), onclick: e => { meta.check = v; ui(); save(null); for (const b of every.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
+  const word = v => v < .75 ? 'sehr langsam' : v < .9 ? 'langsam' : v <= 1.05 ? 'normal' : v <= 1.25 ? 'schnell' : 'sehr schnell', rl = h('b', {}), rate = h('input', { type: 'range', min: 50, max: 150, step: 5, value: Math.round(sayRate() * 100), id: 'rate', 'aria-label': 'Tempo beim Vorlesen' });
+  const rateText = () => { const v = +rate.value / 100; rl.textContent = `${word(v)} (${v.toLocaleString('de-DE', { minimumFractionDigits: 2 })}-fach)`; }; rateText();
+  const demo = () => { if (!window.speechSynthesis) return toast('Vorlesen wird von diesem Browser nicht unterstützt.', true); hush(); sayKeep = [utter('Zwölf feste Maschen. Drei Stäbchen.')]; speechSynthesis.speak(sayKeep[0]); };
+  rate.addEventListener('input', () => { meta.rate = +rate.value / 100; rateText(); }); rate.addEventListener('change', () => { save(null); if (window.speechSynthesis) demo(); });
+  sheet('Häkeln einstellen', h('h3', { style: 'margin-top:0' }, 'Tempo beim Vorlesen: ', rl), rate, h('button', { style: 'width:100%;margin-bottom:8px', onclick: demo }, 'Probe hören'), h('label', { class: 'check' }, coach, 'Starthilfe in den ersten Reihen zeigen'), h('h3', {}, 'Ans Nachzählen erinnern, alle … Reihen'), every, h('h3', {}, 'Häkelhand'), h('label', { class: 'check' }, left, 'Ich häkle mit links'), h('p', {}, h('small', {}, 'Maschen und Anleitung laufen dann von links nach rechts. Das fertige Bild bleibt gleich, es wird nicht gespiegelt.')),
     h('h3', {}, 'Lange Abschnitte teilen'), sizes, h('p', { style: 'margin-top:8px' }, h('small', {}, 'Aus „120 fM“ werden zum Beispiel zwölfmal 10. Gilt, wenn „Abschnitte“ eingeschaltet ist.')));
 }
 /* ============ Ansicht wie gehäkelt ============ */
