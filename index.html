@@ -76,7 +76,8 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 .sw{display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--line);flex:none}
 .sw i{width:15px;height:28px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
-.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.styles button{padding:5px 4px 7px;display:grid;gap:5px;font-size:13px;line-height:1.2;align-content:start;justify-items:center}.styles canvas{width:100%;height:84px;object-fit:contain;border-radius:6px;background:var(--surface)}
+.check.big{background:var(--raised);border-radius:12px;padding:6px 12px;margin:8px 0;min-height:56px}.check.big small{display:block}.check.big input{width:26px;height:26px}
+.styles{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:none}.styles::-webkit-scrollbar{display:none}.styles button{flex:0 0 104px;scroll-snap-align:start}.styles button{padding:5px 4px 7px;display:grid;gap:5px;font-size:13px;line-height:1.2;align-content:start;justify-items:center}.styles canvas{width:100%;height:84px;object-fit:contain;border-radius:6px;background:var(--surface)}
 .styles [aria-pressed=true],#chartBtn[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}#chartBtn{width:100%;margin-bottom:6px}
 .more{margin-top:14px;border-top:1px solid var(--line)}.more summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}.more summary::after{content:'Zeigen';margin-left:auto;font-weight:400;color:var(--muted);font-size:14px}.more[open] summary::after{content:'Ausblenden'}
 .pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.pals[hidden]{display:none}.pals button{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:14px}.pals i{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);flex:none}
@@ -119,8 +120,7 @@ header{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 6px;backgroun
 .tools b{font-size:18px;line-height:22px}
 .tools label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .sw{width:34px;height:22px;border-radius:6px;border:2px solid var(--line)}
-.duo{display:flex;gap:3px}.duo .sw{width:24px}
-.keybox{background:var(--raised);border-radius:12px;padding:18px 14px;text-align:center;font-weight:600;min-height:78px;display:grid;place-items:center}.keybox.hit{background:var(--mark);color:#1b1400}.keyrow{display:flex;align-items:center;gap:10px}.keyrow div{flex:1}.keyrow small{display:block}
+.tools input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .zones{display:grid;gap:6px;margin-top:8px}.zone{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 44px;gap:6px;align-items:center}.zone.head{font-size:13px;color:var(--muted)}.zone.head span{text-align:center}.zone.head span:first-child{text-align:left}
 .zone input[type=number]{width:66px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 8px;font-size:16px}.zone button{padding:0}
 .dot{position:relative;display:block;height:44px;border-radius:10px;overflow:hidden;border:2px solid var(--line);cursor:pointer}.dot i{position:absolute;inset:0}.dot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.dot:focus-within{outline:3px solid var(--accent)}
@@ -235,8 +235,8 @@ dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px}
       <button id="redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg>Wiederholen</button>
       <button id="fix"><svg class="i" viewBox="0 0 24 24"><path d="m4 20 11-11M15 4v3M20 9h-3M18.5 5.5l-2 2M9 4v2M20 15h-2M4 12l8 8"/></svg>Korrigieren</button>
       <button id="warn"><b>0</b><span>Warnungen</span></button>
-      <button id="colors"><span class="duo"><i class="sw" id="swA"></i><i class="sw" id="swB"></i></span>Garnfarben</button>
-      <button id="real"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Wie gehäkelt</button>
+      <label><i class="sw" id="swA"></i>Farbe A<input type="color" id="colA" aria-label="Farbe A"></label>
+      <label><i class="sw" id="swB"></i>Farbe B<input type="color" id="colB" aria-label="Farbe B"></label>
       <button id="size"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg>Größe</button>
       <button id="image"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.01"/></svg>Bild</button>
     </div>
@@ -629,10 +629,12 @@ function weave(j) {
   const e = j.round ? 6 : 0, W = j.W + 2 * e, H = j.H, K = j.K || 0, t0 = toCells(m, w, h, iw, ih), t = new Float32Array(W * H), fix = K ? new Uint8Array(W * H) : null;
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const c1 = (c - e + j.W) % j.W, a = r - K, b = c1 - K, i = r * W + c; if (K) { const f = j.fr[r * j.W + c1]; if (f >= 0) { t[i] = f; fix[i] = 1; continue; } } t[i] = a >= 0 && b >= 0 && a < ih && b < iw ? t0[a * iw + b] : 0; }
   const first = v => { const y = legal(art || mode === 'wood' ? solve(v, W, H, .3, W * H > 4e5 ? 1 : 2) : dither(v, W, H), W, H, null, j.round); if (fix) { for (let i = 0; i < y.length; i++) if (fix[i]) y[i] = t[i]; legal(y, W, H, fix, j.round); } return y; };
+  /* So sähe das Bild ohne Rücksicht auf die Häkelregeln aus, für Vergleich und Markierung */
+  const wish = art || mode === 'wood' ? Uint8Array.from(t, v => v > .5 ? 1 : 0) : dither(t, W, H); if (fix) for (let i = 0; i < t.length; i++) if (fix[i]) wish[i] = t[i];
+  const give = y => { const n = j.W * H, z = new Uint8Array(j.both ? 2 * n : n); [y, wish].slice(0, j.both ? 2 : 1).forEach((q, k) => { for (let r = 0; r < H; r++) for (let c = 0; c < j.W; c++) z[k * n + r * j.W + c] = q[r * W + c + e]; }); return z; };
   o.fix = fix; if (W * H > 4e5) o.it = 8; if (j.quick) { o.it = 3; o.comb = false; } let y = refine(first(t), t, W, H, o);
   if (j.spots && (art || mode === 'wood')) { const d = despeckle(y.slice(), W, H, SPOTS[j.spots]); for (let i = 0; i < t.length; i++) if (d[i] !== y[i] && !(fix && fix[i])) t[i] = d[i]; y = refine(first(t), t, W, H, o); }
-  if (!e) return y;
-  const z = new Uint8Array(j.W * H); for (let r = 0; r < H; r++) for (let c = 0; c < j.W; c++) z[r * j.W + c] = y[r * W + c + e]; return z;
+  return give(y);
 }
 /* Motiv freistellen: aus wenigen sicheren Stellen wird über Farbe und Kanten entschieden, was zum Motiv gehört.
    rgb: w*h*3, tri: 0 sicher Hintergrund, 1 sicher Motiv, 2 vermutlich Motiv. near: Abstand zum Rand der Umkreisung (0 bis 1) als Vorwissen */
@@ -846,7 +848,7 @@ function resized(p, W, H, round = p.round) {
 
 /* ============ Zustand ============ */
 let all = new Map(), P = null, hist = [], redoHist = [], errCount = 0, errMap = null;
-let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track', count: false, say: false, left: false, chunk: 0, gauge: null, since: 0, backup: 0, snooze: 0, intro: false, coach: true, check: 10, rate: .95 };
+let meta = { key: 'state', current: null, theme: 'auto', showX: true, mode: 'track', count: false, say: false, left: false, chunk: 0, gauge: null, since: 0, backup: 0, snooze: 0, intro: false, coach: true, check: 10, rate: .95, full: false };
 
 /* t: gesamt, cur: laufende Reihe, sum und n: fertig gestoppte Reihen (ms) */
 const newTime = () => ({ t: 0, cur: 0, sum: 0, n: 0 });
@@ -1155,7 +1157,7 @@ function tapAt(px, py) {
 
 /* ============ Bearbeiten ============ */
 /* Alles außer dem Chart, was sich zurücknehmen lässt: Stand, Notizen, Farben, Einstellungen */
-const SETS = ['look', 'theme', 'left', 'chunk', 'check', 'coach', 'count'], HELD = ['done', 'seg', 'notes', 'border', 'gauge', 'name', 'colors', 'zones', 'round', 'checked'];
+const SETS = ['full', 'look', 'theme', 'left', 'chunk', 'check', 'coach', 'count'], HELD = ['done', 'seg', 'notes', 'border', 'gauge', 'name', 'colors', 'zones', 'round', 'checked'];
 let base = null;
 const light = () => JSON.stringify({ id: P.id, p: Object.fromEntries(HELD.map(k => [k, P[k] ?? null])), m: Object.fromEntries(SETS.map(k => [k, meta[k] ?? null])) });
 /* Bei jedem Speichern mit dem letzten Stand vergleichen und Änderungen in den Verlauf legen */
@@ -1163,7 +1165,7 @@ function record() {
   if (!P) return; const now = light(), old = base; base = now; if (!old || old === now) return;
   const a = JSON.parse(old), b = JSON.parse(now); if (a.id !== b.id) return;
   const diff = (x, y) => Object.keys(y).filter(k => JSON.stringify(x[k]) !== JSON.stringify(y[k])), k = [...diff(a.m, b.m), ...diff(a.p, b.p).filter(q => q !== 'checked')][0]; if (!k) return;
-  const label = k === 'done' ? b.p.done === a.p.done + 1 ? `${rowWord()} ${b.p.done} fertig` : `Wechsel zu ${rowWord()} ${Math.min(b.p.done + 1, P.H)}` : { seg: 'Abschnitt', notes: 'Notiz', border: 'Doppelrand', gauge: 'Maschenprobe', name: 'Projektname', colors: 'Garnfarbe', zones: 'Farbwechsel', round: 'Runden', look: 'Farben der App', theme: 'Darstellung', left: 'Häkelhand', count: 'Abschnitte', chunk: 'Abschnitte teilen', check: 'Nachzählen', coach: 'Starthilfe' }[k];
+  const label = k === 'done' ? b.p.done === a.p.done + 1 ? `${rowWord()} ${b.p.done} fertig` : `Wechsel zu ${rowWord()} ${Math.min(b.p.done + 1, P.H)}` : { seg: 'Abschnitt', notes: 'Notiz', border: 'Doppelrand', gauge: 'Maschenprobe', name: 'Projektname', colors: 'Garnfarbe', zones: 'Farbwechsel', round: 'Runden', look: 'Farben der App', theme: 'Darstellung', left: 'Häkelhand', count: 'Abschnitte', chunk: 'Abschnitte teilen', check: 'Nachzählen', coach: 'Starthilfe', full: 'Alle Funktionen' }[k];
   const last = hist[hist.length - 1], t = Date.now();
   /* Beim Ziehen am Farbwähler nur einen Schritt merken */
   if (last && last.b && last.label === label && (k === 'colors' || k === 'look') && t - last.t < 1200) { last.b = now; last.t = t; redoHist = []; }
@@ -1268,7 +1270,7 @@ function ui() {
   $('next').textContent = 'Weiter'; updateTools();
   undoButtons();
   $('warn').firstElementChild.textContent = errCount; $('warn').classList.toggle('bad', errCount > 0);
-  ['A', 'B'].forEach((k, n) => { $('sw' + k).style.background = P.colors[n]; });
+  ['A', 'B'].forEach((k, n) => { $('col' + k).value = P.colors[n]; $('sw' + k).style.background = P.colors[n]; });
 }
 function card(text, acts) { return h('div', { class: 'card' }, h('span', {}, text), ...acts.map(([l, f, main]) => h('button', { class: main ? 'primary' : '', onclick: e => { e.stopPropagation(); f(); } }, l))); }
 function openProject(p) {
@@ -1395,7 +1397,7 @@ function dlgRoundEnd() {
 }
 function dlgCoach(r) {
   const q = coachTip(r); if (!q) return;
-  const d = sheet(q.title, q.draw ? stitchDrawing(r) : '', h('ol', { class: 'steps' }, q.steps.map(s => h('li', {}, s))), h('div', { class: 'acts' }, h('button', { onclick: () => { meta.coach = false; d.close(); ui(); save(null); toast('Starthilfe aus. Einschalten: Menü, „Häkeln einstellen“.'); } }, 'Nicht mehr zeigen'), h('button', { class: 'primary', onclick: () => d.close() }, 'Verstanden')));
+  const d = sheet(q.title, q.draw ? stitchDrawing(r) : '', h('ol', { class: 'steps' }, q.steps.map(s => h('li', {}, s))), h('div', { class: 'acts' }, h('button', { onclick: () => { meta.coach = false; d.close(); ui(); save(null); toast('Starthilfe aus. Einschalten: Menü, „Einstellungen“.'); } }, 'Nicht mehr zeigen'), h('button', { class: 'primary', onclick: () => d.close() }, 'Verstanden')));
 }
 /* Nachzählen: alle paar Reihen und mit Starthilfe auch nach Reihe 1 und der ersten Reihe mit Stäbchen */
 function countDue() {
@@ -1752,7 +1754,7 @@ function dlgNew() {
   const a = field('Farbe A', { type: 'color', value: '#2c3e66' }), b = field('Farbe B', { type: 'color', value: '#f1ebdd' }), rd = h('input', { type: 'checkbox', id: 'roundNew' });
   return new Promise(ok => {
     let made = false;
-    form('Neues Projekt', 'Anlegen', [n.el, h('div', { class: 'two' }, w.el, hh.el, a.el, b.el), h('label', { class: 'check' }, rd, 'In Runden häkeln (Mütze, Tasche, Kissen)'), h('p', {}, h('small', {}, `Bis ${MAX} x ${MAX}. Die Randmaschen zählen zur Breite.`))], () => {
+    form('Neues Projekt', 'Anlegen', [n.el, h('div', { class: 'two' }, w.el, hh.el, a.el, b.el), h('label', { class: 'check', hidden: !meta.full }, rd, 'In Runden häkeln (Mütze, Tasche, Kissen)'), h('p', {}, h('small', {}, `Bis ${MAX} x ${MAX}. Die Randmaschen zählen zur Breite.`))], () => {
       if (!okDim(w, hh)) return DIMMSG;
       const p = makeProject({ name: n.i.value.trim() || 'Neues Projekt', W: +w.i.value, H: +hh.i.value, colors: [a.i.value, b.i.value], round: rd.checked });
       all.set(p.id, p); openProject(p); save(p); setMode('edit'); made = true;
@@ -1784,8 +1786,8 @@ function dlgProjects() {
   fill();
   const d = sheet('Projekte', list, h('div', { class: 'acts' },
     h('button', { class: 'primary', onclick: async () => { if (await dlgNew()) d.close(); } }, 'Neues Projekt'),
-    h('button', { class: 'primary', onclick: () => { d.close(); startImage(); } }, 'Aus Bild oder PDF'),
-    h('button', { onclick: async () => { if (await importFile()) fill(); } }, 'Sicherung öffnen'),
+    h('button', { class: 'primary', onclick: () => { d.close(); startImage(); } }, 'Aus Bild erstellen'),
+    h('button', { onclick: async () => { if (await importFile()) fill(); } }, 'Sicherung importieren'),
     h('button', { onclick: () => dlgBackup(P, true) }, 'Alle sichern')));
 }
 function dlgLook() {
@@ -1801,57 +1803,58 @@ function dlgLook() {
     h('button', { style: 'width:100%', onclick: () => { meta.look = null; document.activeElement.blur(); go(); } }, 'Zurücksetzen'));
   d.addEventListener('close', () => { clearTimeout(wait); save(null); });
 }
-const ICON = { neu: 'M12 5v14M5 12h14', bild: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.01', text: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3', mappe: 'M3 6h6l2 2h10v11H3z', sichern: 'M12 4v11M7 11l5 5 5-5M5 20h14', holen: 'M12 16V5M7 9l5-5 5 5M5 20h14', pdf: 'M7 3h8l4 4v14H7zM15 3v4h4M3 7v14h10', regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', taste: 'M4 8h16v9H4zM8 12.5h8', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', rand: 'M4 4h16v16H4zM8 8h8v8H8z', auge: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', farbe: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', garn: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6 7c4 1 8 5 9 12M9 4.500c4 2 8 6 9.500 11M4.500 11c3 1 6 4 7 8.500', kreuz: 'M5 5l14 14M19 5 5 19', palette: 'M12 3a9 9 0 1 0 0 18c2 0 1-2.500 2.500-3.500S21 17 21 12a9 9 0 0 0-9-9zM8 10v.01M12 7.500v.01M16 10v.01', los: 'M5 4l14 8-14 8z', frage: 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', handy: 'M7 3h10v18H7zM12 8v6M9 11.500l3 3 3-3' };
+const ICON = { text: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3', mappe: 'M3 6h6l2 2h10v11H3z', sichern: 'M12 4v11M7 11l5 5 5-5M5 20h14', holen: 'M12 16V5M7 9l5-5 5 5M5 20h14', pdf: 'M7 3h8l4 4v14H7zM15 3v4h4M3 7v14h10', regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2', rand: 'M4 4h16v16H4zM8 8h8v8H8z', auge: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', farbe: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', garn: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6 7c4 1 8 5 9 12M9 4.500c4 2 8 6 9.500 11M4.500 11c3 1 6 4 7 8.500', palette: 'M12 3a9 9 0 1 0 0 18c2 0 1-2.500 2.500-3.500S21 17 21 12a9 9 0 0 0-9-9zM8 10v.01M12 7.500v.01M16 10v.01', los: 'M5 4l14 8-14 8z', frage: 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', handy: 'M7 3h10v18H7zM12 8v6M9 11.500l3 3 3-3' };
 const icon = k => { const e = h('span', { class: 'ic', 'aria-hidden': 'true' }); e.innerHTML = `<svg class="i" viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`; return e; };
-/* Menü in Gruppen: alles ist mit einem Tipp erreichbar */
+/* Menü in Gruppen: alles ist mit einem Tipp erreichbar. Zusätzliches erscheint erst mit „Alle Funktionen zeigen“ */
 function dlgMenu() {
-  const tile = (k, label, fn) => h('button', { onclick: () => { d.close(); fn(); } }, icon(k), h('span', {}, label)), group = (name, ...kids) => [h('h3', {}, name), h('div', { class: 'tiles' }, kids.filter(Boolean))];
+  const run = fn => () => { d.close(); fn(); }, tile = (k, label, fn) => h('button', { onclick: run(fn) }, icon(k), h('span', {}, label)), group = (name, ...kids) => [h('h3', {}, name), h('div', { class: 'tiles' }, kids.filter(Boolean))], big = (label, fn) => h('button', { class: 'primary', onclick: run(fn) }, label), full = meta.full;
   const themes = h('div', { class: 'seg', role: 'group', 'aria-label': 'Darstellung' }, [['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) =>
     h('button', { style: 'flex:1', 'aria-pressed': String(meta.theme === k), onclick: e => { meta.theme = k; applyTheme(); save(null); for (const b of themes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, l)));
-  const d = sheet('Menü', h('div', { class: 'menu2' },
-    ...group('Neues Muster', tile('bild', 'Aus Bild oder PDF', startImage), tile('neu', 'Leeres Projekt', dlgNew), tile('text', 'Aus Anleitung (Text)', dlgText)),
-    ...group('Projekte und Sicherung', tile('mappe', 'Meine Projekte', dlgProjects), tile('sichern', 'Sichern, weiterleiten', () => dlgBackup(P)), tile('holen', 'Sicherung öffnen', importFile), tile('pdf', 'Als PDF ausgeben', dlgPdf)),
-    ...group('Farben und Garn', tile('farbe', 'Garnfarben', dlgColors), tile('auge', 'Wie gehäkelt', dlgReal), tile('garn', 'Garnrechner', dlgYarn)),
-    ...group('Beim Häkeln', tile('regler', 'Häkeln einstellen', dlgSet), tile('taste', 'Taste oder Pedal', dlgKeys), tile('uhr', 'Zeit und Fortschritt', dlgTime), !P.round && tile('rand', 'Doppelrand', dlgBorder)),
-    ...group('App', tile('palette', 'Farben der App', dlgLook), tile('kreuz', meta.showX ? 'X-Zeichen aus' : 'X-Zeichen an', toggleX), tile('los', 'Kurze Einführung', dlgIntro), tile('frage', 'Hilfe', dlgHelp), installEvt && tile('handy', 'App installieren', () => { const e = installEvt; installEvt = null; e.prompt(); })),
+  const d = sheet('Menü', h('div', { class: 'menu2' }, h('div', { class: 'two' }, big('Neues Projekt', dlgNew), big('Vorlage aus Bild', startImage)),
+    ...group('Projekte', tile('mappe', 'Projekte', dlgProjects), tile('sichern', 'Sichern und weiterleiten', () => dlgBackup(P)), tile('holen', 'Sicherung importieren', importFile), tile('pdf', 'Als PDF ausgeben', dlgPdf), full && tile('text', 'Anleitung als Text', dlgText)),
+    ...group('Häkeln', tile('auge', 'Ansicht wie gehäkelt', dlgReal), tile('garn', 'Garnrechner', dlgYarn), !P.round && tile('rand', 'Doppelrand', dlgBorder), tile('uhr', 'Zeit und Fortschritt', dlgTime), full && tile('farbe', 'Farbwechsel', dlgColors)),
+    ...group('App', tile('regler', 'Einstellungen', dlgSet), tile('palette', 'Farben der App', dlgLook), tile('los', 'Kurze Einführung', dlgIntro), tile('frage', 'Hilfe', dlgHelp), installEvt && tile('handy', 'App installieren', () => { const e = installEvt; installEvt = null; e.prompt(); })),
     themes, h('small', { style: 'display:block;margin-top:8px' }, `Bildschirm anlassen: ${lockState}`)));
 }
 function dlgHelp() {
-  const part = (name, open, list) => h('details', { class: 'more', open }, h('summary', {}, name), h('dl', {}, list.flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
+  const part = (name, open, list) => h('details', { class: 'more', open }, h('summary', {}, name), h('dl', {}, list.filter(q => q[2] !== 1 || meta.full).filter(q => q[2] !== 0 || !meta.full).flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
   sheet('Hilfe', part('Abkürzungen und Technik', true, [
     ['fM', 'Feste Masche ins hintere Maschenglied. Die erste und letzte Masche jeder Reihe sind normale feste Maschen.'],
     ['Stb (X im Chart)', 'Stäbchen ins vordere Maschenglied 2 Reihen tiefer. Die Masche dahinter in der letzten Reihe auslassen, sonst wird die Maschenzahl zu groß.'],
-    ['Richtung', `Reihen von unten nach oben, Maschen ${direction()}. Immer auf der Vorderseite, ohne Wenden. Umstellen unter „Häkeln einstellen“.`],
+    ['Richtung', `Reihen von unten nach oben, Maschen ${direction()}. Immer auf der Vorderseite, ohne Wenden. Umstellen unter „Einstellungen“.`],
     ['Farben', 'Ungerade Reihen in Farbe A, gerade Reihen in Farbe B. Ein X überdeckt das Kästchen darunter.'],
-    ['In Runden', 'Für Mützen, Taschen und Kissen. Beim Anlegen oder unter „Größe“ einschalten. Jede Runde wird mit einer Kettmasche geschlossen, die Farben laufen innen mit. Stäbchen sind auch in der ersten und letzten Masche möglich.'],
+    ['In Runden', 'Für Mützen, Taschen und Kissen. Beim Anlegen oder unter „Größe“ einschalten. Jede Runde wird mit einer Kettmasche geschlossen, die Farben laufen innen mit. Stäbchen sind auch in der ersten und letzten Masche möglich.', 1],
     ['Markierungen', 'Gelb: aktuelle Reihe. Strich neben der Reihennummer: Reihe mit Notiz. Rot: nicht häkelbar.']]),
   part('Häkeln', false, [
     ['Chart', 'Mit einem Finger verschieben, mit zwei Fingern zoomen. Im Modus „Häkeln“ ist das Chart gesperrt.'],
     ['Abschnitte', 'Zählt innerhalb der Reihe: „Abschnitt fertig“ springt von „14 Stb“ zum nächsten Stück. Im Chart ist der Abschnitt rot umrandet.'],
     ['Vorlesen', 'Sagt bei jedem Weiter die Reihe oder den Abschnitt an. Die vorgelesene Stelle ist im Text und im Chart markiert. Auf den Text tippen wiederholt die Ansage. Bei eingeschaltetem Vorlesen stehen darunter „Langsamer“ und „Schneller“.'],
-    ['Taste oder Pedal', 'Ein Bluetooth-Pedal oder eine kleine Fernbedienung löst „Weiter“ und „Zurück“ aus. Im Menü unter „Taste oder Pedal“ siehst du, ob die Taste ankommt, und kannst sie neu belegen.'],
-    ['Starthilfe', 'Erklärt den Anschlag, den Farbwechsel und die ersten Stäbchen direkt über der Anleitung. Abschalten unter „Häkeln einstellen“.'],
+    ['Starthilfe', 'Erklärt den Anschlag, den Farbwechsel und die ersten Stäbchen direkt über der Anleitung. Abschalten unter „Einstellungen“.'],
     ['Nachzählen', 'Alle paar Reihen fragt die App nach der Maschenzahl. Bei „Nein“ die gezählte Zahl eingeben, dann nennt sie die wahrscheinliche Ursache.'],
-    ['Häkeln einstellen', 'Starthilfe, Nachzählen, Linkshänder-Modus und lange Abschnitte in Teile von 10 bis 50 Maschen zerlegen.'],
+    ['Alle Funktionen', 'Die App startet einfach. Im Menü unter „Einstellungen“ schaltet „Alle Funktionen zeigen“ weitere Bildstile, Hintergrund entfernen, Farbwechsel, Häkeln in Runden und Anleitung als Text ein.', 0],
+    ['Einstellungen', 'Starthilfe, Nachzählen, Linkshänder-Modus und lange Abschnitte in Teile von 10 bis 50 Maschen zerlegen.'],
     ['Zeit', '▶ startet, ■ hält an. Im Menü unter „Zeit und Fortschritt“ steht die geschätzte Restzeit.'],
     ['Rückgängig', 'Nimmt den letzten Schritt zurück: fertige Reihen, Sprünge, Notizen, Farben, Einstellungen, Änderungen am Chart und gelöschte Projekte. Beim Häkeln oben auf dem Chart, beim Bearbeiten unten. Der Verlauf gilt, bis du das Projekt wechselst oder die App schließt.'],
     ['Doppelrand', 'Im Menü. Rechnet die Maschen je Seite aus und führt Runde für Runde durch den Rand, der die Fadenenden versteckt. Km = Kettmasche, Lm = Luftmasche.']]),
   part('Muster aus Bild, PDF oder Text', false, [
-    ['Aus Bild oder PDF', 'Ein Foto, eine Grafik oder eine PDF auswählen und einen Stil antippen. „Flächen“ passt für Zeichnungen, „Holzschnitt“ für Gesichter und Tiere, „Drei Töne“ und „Feine Töne“ für Fotos mit Licht und Schatten, „Farben trennen“ für bunte Bilder. Unter der Vorschau steht, wie oft du je Reihe zwischen fM und Stb wechselst.'],
-    ['Hintergrund entfernen', 'Mit dem Finger eng um das Motiv fahren. Die App sucht die genaue Kante. Mit „Dazu“ und „Weg“ lässt sich nachbessern.'],
+    ['Vorlage aus Bild', 'Ein Foto, eine Grafik oder eine PDF auswählen. „Flächen“ passt für Zeichnungen und Logos, „Foto-Details“ für Fotos. Dann Breite und auf Wunsch einen Rahmen wählen.', 0],
+    ['Vorlage aus Bild', 'Ein Foto, eine Grafik oder eine PDF auswählen und einen Stil antippen. „Flächen“ passt für Zeichnungen, „Holzschnitt“ für Gesichter und Tiere, „Drei Töne“ und „Feine Töne“ für Fotos mit Licht und Schatten, „Farben trennen“ für bunte Bilder. Alles Weitere steht unter „Mehr Einstellungen“.', 1],
+    ['Häkelbar machen', 'Ist das Häkchen gesetzt, passt die App alle Stellen an, die sich so nicht häkeln lassen. Darunter steht, wie viele es waren und wie oft du je Reihe zwischen fM und Stb wechselst. Ohne Häkchen bleibt das Bild, wie es ist, und solche Stellen fehlen.'],
+    ['Hintergrund entfernen', 'Mit dem Finger eng um das Motiv fahren. Die App sucht die genaue Kante. Mit „Dazu“ und „Weg“ lässt sich nachbessern.', 1],
     ['Zuschneiden', 'Ecken und Kanten lassen sich ziehen, das Seitenverhältnis lässt sich festlegen.'],
     ['Rahmen', '50 Muster von Sternen bis Mäander, maschengenau und symmetrisch. Ein Rahmen, der schon im Bild ist, wird nach Möglichkeit erkannt und ersetzt.'],
-    ['Fertiges Chart übernehmen', 'Ein Häkelchart aus dem Internet oder einer PDF erkennt die App meist von selbst und liest jedes Kästchen ein. Vergleiche die Anzahl der Maschen und Reihen mit dem Original. Nutze nur Muster, die du verwenden darfst.'],
+    ['Fertiges Chart übernehmen', 'Ein Häkelchart aus dem Internet oder einer PDF erkennt die App meist von selbst und liest jedes Kästchen ein. Erkennt sie es nicht, hilft mit „Alle Funktionen zeigen“ der Knopf „Mein Bild ist schon ein fertiges Häkelchart“. Vergleiche die Anzahl der Maschen und Reihen mit dem Original. Nutze nur Muster, die du verwenden darfst.'],
     ['Chart auf mehreren Seiten', 'In der PDF alle Teile antippen, oder mehrere Bilder auf einmal auswählen. Stehen Nummern am Rand, findet jede Seite ihren Platz von selbst. Sonst lässt sich die Anordnung einstellen.'],
-    ['Aus Anleitung (Text)', 'Ausgeschriebene Reihen einfügen, deutsch oder englisch. Reihen mit falscher Maschenzahl nennt die App einzeln.'],
-    ['Maschenprobe', 'Beim Bild unter „Zielgröße“ und im Garnrechner eintragen. Die App gleicht damit aus, dass Maschen meist nicht quadratisch sind.']]),
+    ['Anleitung als Text', 'Ausgeschriebene Reihen einfügen, deutsch oder englisch. Reihen mit falscher Maschenzahl nennt die App einzeln.', 1],
+    ['Maschenprobe', 'Beim Bild und im Garnrechner eintragen. Die App gleicht damit aus, dass Maschen meist nicht quadratisch sind.']]),
   part('Bearbeiten und Farben', false, [
-    ['Garnfarben', 'Farbe A und B ändern oder ab einer Reihe neue Farben einsetzen. Farbverläufe gibt es fertig. Aus einem Bild kann die App passende Farben je Abschnitt übernehmen.'],
+    ['Garnfarben', 'Farbe A und B lassen sich im Modus „Bearbeiten“ direkt ändern.'],
+    ['Farbwechsel', 'Im Menü unter „Farbwechsel“ ab einer Reihe neue Farben einsetzen. Farbverläufe gibt es fertig. Aus einem Bild kann die App passende Farben je Abschnitt übernehmen.', 1],
     ['Malwerkzeuge', 'Im Modus „Bearbeiten“ unter dem ersten Knopf. Mit einem Finger malen, mit zwei Fingern verschieben und zoomen. Kanten rasten auf häkelbare Reihen ein. „Auswählen“ kopiert, spiegelt und füllt einen Bereich.'],
     ['Korrigieren', 'Macht das ganze Muster häkelbar und entfernt auf Wunsch Flecken. Konturen werden dabei um höchstens wenige Reihen verschoben, nicht unterbrochen. Die äußerste Masche links und rechts wechselt in Reihen immer die Farbe, weil dort kein Stäbchen möglich ist.'],
     ['Farben der App', 'Eine Farbvorlage antippen oder Hauptfarbe, Hintergrund und Markierung selbst wählen. Hell oder Dunkel stellst du ganz unten im Menü ein.']]),
   part('Sichern', false, [
-    ['Sicherung', 'Die Projekte liegen nur in diesem Browser. Beim Löschen der Websitedaten gehen sie verloren, deshalb regelmäßig „Alle sichern“ nutzen. Zurückholen geht mit „Sicherung öffnen“.']]));
+    ['Sicherung', 'Die Projekte liegen nur in diesem Browser. Beim Löschen der Websitedaten gehen sie verloren, deshalb regelmäßig „Alle sichern“ nutzen. Zurückholen geht mit „Sicherung importieren“.']]));
 }
 function toggleX() { meta.showX = !meta.showX; ui(); draw(); save(null); }
 function dlgJump() {
@@ -1904,7 +1907,7 @@ function dlgFix() {
 }
 function dlgSize() {
   const w = dim('Breite (Maschen)', P.W), hh = dim('Höhe (Reihen)', P.H), rd = h('input', { type: 'checkbox', checked: P.round, id: 'roundSize' });
-  form('Größe ändern', 'Übernehmen', [h('div', { class: 'two' }, w.el, hh.el), h('p', {}, h('small', {}, 'Maschen werden links ergänzt oder entfernt, Reihen oben.')), h('label', { class: 'check' }, rd, 'In Runden häkeln (Mütze, Tasche, Kissen)')], async () => {
+  form('Größe ändern', 'Übernehmen', [h('div', { class: 'two' }, w.el, hh.el), h('p', {}, h('small', {}, 'Maschen werden links ergänzt oder entfernt, Reihen oben.')), h('label', { class: 'check', hidden: !meta.full && !P.round }, rd, 'In Runden häkeln (Mütze, Tasche, Kissen)')], async () => {
     if (!okDim(w, hh)) return DIMMSG;
     const W = +w.i.value, H = +hh.i.value; if (W === P.W && H === P.H && rd.checked === P.round) return;
     const { g, lost } = resized(P, W, H, rd.checked), notes = Object.keys(P.notes).filter(r => +r > H).length, parts = [];
@@ -2077,59 +2080,18 @@ function remind() {
 }
 /* ============ Einführung ============ */
 const INTRO = [
-  ['Vorlage wählen', 'Im Menü oben rechts auf „Aus Bild oder PDF“ tippen und ein Foto oder eine Zeichnung auswählen. Oder mit „Leeres Projekt“ anfangen und selbst malen.'],
+  ['Vorlage wählen', 'Im Menü oben rechts auf „Vorlage aus Bild“ tippen und ein Foto oder eine Zeichnung auswählen. Oder mit „Neues Projekt“ anfangen und selbst malen.'],
   ['Maschenprobe eintragen', 'Häkle ein kleines Probestück und zähle Maschen und Reihen auf 10 cm. Mit diesen Werten bleibt ein Kreis auch gehäkelt ein Kreis.'],
   ['Reihe für Reihe häkeln', 'Im Modus „Häkeln“ steht die Anleitung zur aktuellen Reihe. fM ist eine feste Masche ins hintere Maschenglied, Stb ein Stäbchen ins vordere Maschenglied 2 Reihen tiefer, dabei die Masche dahinter auslassen. Nach jeder Reihe auf „Weiter“ tippen und die Farbe wechseln.'],
   ['Bei langen Reihen', '„Abschnitte“ führt dich Stück für Stück durch die Reihe. „Vorlesen“ sagt sie an, dann bleiben die Augen auf der Arbeit.'],
-  ['Sichern', 'Alles wird nur auf diesem Gerät gespeichert. Im Menü unter „Sichern, weiterleiten“ kannst du dir eine Kopie schicken.']];
+  ['Sichern', 'Alles wird nur auf diesem Gerät gespeichert. Im Menü unter „Sichern und weiterleiten“ kannst du dir eine Kopie schicken.']];
 function dlgIntro() {
   let i = 0; const body = h('div', { style: 'min-height:170px' }), prev = h('button', { onclick: () => { i--; show(); } }, 'Zurück'), next = h('button', { class: 'primary', id: 'introNext', onclick: () => { if (++i >= INTRO.length) d.close(); else show(); } });
   const show = () => { body.replaceChildren(h('small', {}, `Schritt ${i + 1} von ${INTRO.length}`), h('h3', { style: 'font-size:19px;margin:6px 0' }, INTRO[i][0]), h('p', {}, INTRO[i][1])); prev.disabled = !i; next.textContent = i + 1 < INTRO.length ? 'Weiter' : 'Los geht es'; };
   const d = sheet('So geht es', body, h('div', { class: 'acts' }, prev, next)); show();
   d.addEventListener('close', () => { if (meta.intro) { meta.intro = false; save(null); remind(); } });
 }
-/* ============ Taste, Pedal oder Blättergerät ============
-   Solche Geräte melden sich als Tastatur. Belegung in meta.keys: {next: [...], back: [...], dbl: doppelt drücken = zurück} */
-const KEYS = { next: ['ArrowRight', 'ArrowDown', 'PageDown', 'Space', 'Enter', 'NumpadEnter', 'MediaTrackNext'], back: ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'MediaTrackPrevious'] };
-const KEYNAME = { ArrowRight: 'Pfeil rechts', ArrowLeft: 'Pfeil links', ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', PageDown: 'Bild runter', PageUp: 'Bild hoch', Space: 'Leertaste', Enter: 'Eingabe', NumpadEnter: 'Eingabe (Ziffernblock)', Backspace: 'Löschen', MediaTrackNext: 'Nächster Titel', MediaTrackPrevious: 'Voriger Titel', MediaPlayPause: 'Wiedergabe', AudioVolumeUp: 'Lauter', AudioVolumeDown: 'Leiser', VolumeUp: 'Lauter', VolumeDown: 'Leiser' };
-const keyId = e => e.code && e.code !== 'Unidentified' ? e.code : e.key && e.key !== 'Unidentified' ? e.key === ' ' ? 'Space' : e.key : e.keyCode ? 'Taste ' + e.keyCode : '';
-const keyName = k => KEYNAME[k] || k.replace(/^Key(?=[A-Z]$)|^Digit/, 'Taste ');
-const keyMap = () => { const k = meta.keys || {}, ok = l => Array.isArray(l) && l.length && l.every(x => typeof x === 'string') ? l : null; return { next: ok(k.next) || KEYS.next, back: ok(k.back) || KEYS.back, dbl: !!k.dbl }; };
-const keyRole = id => { const m = keyMap(); return m.back.includes(id) ? 'back' : m.next.includes(id) ? 'next' : ''; };
-let tabbing = false, keyWait = 0, keyLast = 0;
-function pressKey(id) {
-  const role = keyRole(id); if (!role) return; const now = Date.now();
-  /* Prellen billiger Pedale: zwei Signale in 60 ms sind ein Druck */
-  if (now - keyLast < 60) return; keyLast = now;
-  if (role === 'back') return stepBack(); if (!keyMap().dbl) return stepNext();
-  if (keyWait) { clearTimeout(keyWait); keyWait = 0; return stepBack(); } keyWait = setTimeout(() => { keyWait = 0; stepNext(); }, 380);
-}
-addEventListener('pointerdown', () => { tabbing = false; }, true);
-addEventListener('keydown', e => {
-  if (e.key === 'Tab') tabbing = true;
-  if (e.ctrlKey || e.altKey || e.metaKey || !P || meta.mode !== 'track' || document.querySelector('dialog[open]')) return;
-  const a = document.activeElement, id = keyId(e); if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !keyRole(id)) return;
-  /* Wer mit Tab durch die Knöpfe geht, bedient sie weiter mit Eingabe und Leertaste */
-  if (tabbing && a && a.tagName === 'BUTTON' && (id === 'Enter' || id === 'Space')) return;
-  e.preventDefault(); if (!e.repeat) pressKey(id);
-});
-function dlgKeys() {
-  let learn = '', hits = 0; const big = h('p', { id: 'keyOut', role: 'status', class: 'keybox' }, 'Warte auf einen Tastendruck …'), rows = h('div', { class: 'list' }), hint = h('p', { hidden: true }, 'Es kommt nichts an? Prüfe zuerst, ob das Gerät in den Bluetooth-Einstellungen verbunden ist. Selfie-Auslöser, die nur die Lautstärke ändern, gibt Android nicht an Webseiten weiter. Es funktionieren Pedale und Fernbedienungen zum Blättern, Präsentieren oder mit Tastatur-Modus.');
-  const set = (role, id) => { const m = keyMap(), other = role === 'next' ? 'back' : 'next'; meta.keys = { ...m, [role]: [id, ...m[role].filter(k => k !== id)].slice(0, 8), [other]: m[other].filter(k => k !== id) }; if (!meta.keys[other].length) meta.keys[other] = ['–']; save(null); show(); };
-  const show = () => { const m = keyMap(); rows.replaceChildren(...[['next', 'Weiter'], ['back', 'Zurück']].map(([k, l]) => h('div', { class: 'keyrow' }, h('div', {}, h('b', {}, l), h('small', {}, m[k].filter(x => x !== '–').slice(0, 4).map(keyName).join(', ') || 'keine Taste')), h('button', { 'aria-pressed': String(learn === k), onclick: () => { learn = learn === k ? '' : k; big.textContent = learn ? `Drücke jetzt die Taste für „${l}“.` : 'Warte auf einen Tastendruck …'; show(); } }, learn === k ? 'Abbrechen' : 'Neu belegen')))); };
-  const on = e => {
-    if (!d.open || e.key === 'Escape' || e.key === 'Tab') return; const id = keyId(e); if (!id) return; if (tabbing && (id === 'Enter' || id === 'Space') && document.activeElement.tagName === 'BUTTON') return;
-    e.preventDefault(); e.stopPropagation(); if (e.repeat) return; hits++; hint.hidden = true;
-    if (learn) { const l = learn; learn = ''; set(l, id); big.textContent = `„${keyName(id)}“ bedeutet jetzt ${l === 'next' ? 'Weiter' : 'Zurück'}.`; }
-    else { const r = keyRole(id); big.textContent = `Angekommen: ${keyName(id)}. ${r ? `Das bedeutet ${r === 'next' ? 'Weiter' : 'Zurück'}.` : 'Noch nicht belegt. Tippe unten auf „Neu belegen“.'}`; }
-    big.classList.add('hit'); setTimeout(() => big.classList.remove('hit'), 250);
-  };
-  const dbl = h('input', { type: 'checkbox', checked: keyMap().dbl, id: 'dblBox' }); dbl.addEventListener('change', () => { meta.keys = { ...keyMap(), dbl: dbl.checked }; save(null); });
-  const d = sheet('Taste oder Pedal', h('p', {}, 'Mit einem Bluetooth-Pedal oder einer kleinen Fernbedienung geht es ohne Hände weiter. Verbinde das Gerät zuerst in den Bluetooth-Einstellungen des Handys und drücke dann hier die Taste.'), big, rows, h('label', { class: 'check' }, dbl, 'Nur eine Taste: zweimal kurz drücken heißt Zurück'), hint,
-    h('div', { class: 'acts' }, h('button', { onclick: () => { meta.keys = null; dbl.checked = false; save(null); show(); big.textContent = 'Standardbelegung ist wieder aktiv.'; } }, 'Zurücksetzen'), h('button', { class: 'primary', onclick: () => d.close() }, 'Fertig')));
-  addEventListener('keydown', on, true); const t = setTimeout(() => { if (!hits) hint.hidden = false; }, 12000); d.addEventListener('close', () => { removeEventListener('keydown', on, true); clearTimeout(t); }); show();
-}
-/* ============ Häkeln einstellen ============ */
+/* ============ Einstellungen ============ */
 function dlgSet() {
   const left = h('input', { type: 'checkbox', checked: meta.left, id: 'leftBox' });
   const keepPlace = fn => { const q = section(), at = q ? q.from : 0; fn(); if (q) { const l = secs(P.done + 1); let n = 0, k = 0; while (k < l.length - 1 && n + l[k][0] <= at) n += l[k++][0]; P.seg = k; } ui(); toCurrent(); save(P); };
@@ -2141,7 +2103,9 @@ function dlgSet() {
   const rateText = () => { const v = +rate.value / 100; rl.textContent = `${rateWord(v)} (${v.toLocaleString('de-DE', { minimumFractionDigits: 2 })}-fach)`; }; rateText();
   const demo = demoVoice;
   rate.addEventListener('input', () => { meta.rate = +rate.value / 100; rateText(); ui(); }); rate.addEventListener('change', () => { save(null); if (window.speechSynthesis) demo(); });
-  sheet('Häkeln einstellen', h('h3', { style: 'margin-top:0' }, 'Tempo beim Vorlesen: ', rl), rate, h('button', { style: 'width:100%;margin-bottom:8px', onclick: demo }, 'Probe hören'), h('label', { class: 'check' }, coach, 'Starthilfe in den ersten Reihen zeigen'), h('h3', {}, 'Ans Nachzählen erinnern, alle … Reihen'), every, h('h3', {}, 'Häkelhand'), h('label', { class: 'check' }, left, 'Ich häkle mit links'), h('p', {}, h('small', {}, 'Maschen und Anleitung laufen dann von links nach rechts. Das fertige Bild bleibt gleich, es wird nicht gespiegelt.')),
+  const full = h('input', { type: 'checkbox', checked: !!meta.full, id: 'fullBox' }); full.addEventListener('change', () => { meta.full = full.checked; ui(); save(null); toast(meta.full ? 'Alle Funktionen sind jetzt sichtbar.' : 'Einfache Ansicht ist an.'); });
+  const marks = h('input', { type: 'checkbox', checked: meta.showX, id: 'showXBox' }); marks.addEventListener('change', () => { if (marks.checked !== meta.showX) toggleX(); });
+  sheet('Einstellungen', h('label', { class: 'check big', style: 'margin-top:0' }, full, h('span', {}, h('b', {}, 'Alle Funktionen zeigen'), h('small', {}, 'Mehr Bildstile, Hintergrund entfernen, Farbwechsel, Häkeln in Runden, Anleitung als Text'))), h('label', { class: 'check' }, marks, 'X-Zeichen im Chart zeigen'), h('h3', {}, 'Tempo beim Vorlesen: ', rl), rate, h('button', { style: 'width:100%;margin-bottom:8px', onclick: demo }, 'Probe hören'), h('label', { class: 'check' }, coach, 'Starthilfe in den ersten Reihen zeigen'), h('h3', {}, 'Ans Nachzählen erinnern, alle … Reihen'), every, h('h3', {}, 'Häkelhand'), h('label', { class: 'check' }, left, 'Ich häkle mit links'), h('p', {}, h('small', {}, 'Maschen und Anleitung laufen dann von links nach rechts. Das fertige Bild bleibt gleich, es wird nicht gespiegelt.')),
     h('h3', {}, 'Lange Abschnitte teilen'), sizes, h('p', { style: 'margin-top:8px' }, h('small', {}, 'Aus „120 fM“ werden zum Beispiel zwölfmal 10. Gilt, wenn „Abschnitte“ eingeschaltet ist.')));
 }
 /* ============ Ansicht wie gehäkelt ============ */
@@ -2927,7 +2891,7 @@ function dlgImage(src, name, given) {
     cc.getContext('2d').drawImage(src.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, cc.width, cc.height);
   };
   const update = () => { if (!q) { q = true; use.disabled = add.disabled = true; setTimeout(() => { q = false; if (d.open) calc(); }, +w.i.value * +hh.i.value > 2e5 ? 120 : 16); } };
-  const show = (r, W1, H1) => { last = { r, W: W1, H: H1 }; drawPreview(pc, r, W1, H1, mode === 'chart' && mark.checked, 30, asp(), inks()); };
+  const show = (r, W1, H1) => { last = { r, W: W1, H: H1 }; drawPreview(pc, r, W1, H1, mark.checked, 30, asp(), inks()); for (const b of widths.children) b.setAttribute('aria-pressed', String(+b.textContent === W1)); };
   const finish = (r, text) => { res = r; use.disabled = add.disabled = false; msg.textContent = text; };
   /* Auftrag für die Umwandlung: Ausschnitt mit k Pixeln je Kästchen. Gleiche Ausschnitte werden nicht neu gerechnet */
   const parts = new Map();
@@ -2948,20 +2912,23 @@ function dlgImage(src, name, given) {
     const fr = K ? makeFrame(frame, W, H) : null, lv = +simp.value;
     simpL.textContent = ['aus', 'wenig', 'mittel', 'stark', 'sehr stark'][lv]; spotL.textContent = SPOTNAME[spots.value]; lightL.textContent = +light.value ? (+light.value > 0 ? 'heller ' : 'dunkler ') + Math.abs(light.value) : 'unverändert';
     const squeezed = h0 >= MAX - 4 && keep.checked && Math.abs((h0 - 2 * K) * asp() / (w0 - 2 * K) * crop.w / crop.h - 1) > .02 ? ' Achtung: Bei dieser Breite wären mehr als 1000 Reihen nötig, das Motiv wird gestaucht. Bitte weniger Maschen wählen.' : '', hint1 = !photo && !small && w0 < 250 ? ' Feine Zeichnungen sehen ab etwa 300 Maschen deutlich besser aus.' : '';
-    const end = (o, final) => {
-      if (no !== turn || mode === 'chart') return; const r = asResult(o, o, w0, h0, round.checked); r.y = o; ready = { o, W: w0, H: h0, K }; if (final) tint(); show(r, w0, h0); if (!final) return;
-      const n = turns(r.g, w0, h0), f = n / w0; finish(r, `Komplett häkelbar. Im Schnitt ${Math.round(n)} Wechsel zwischen fM und Stb je ${round.checked ? 'Runde' : 'Reihe'}, das ist ${f < .13 ? 'wenig' : f < .27 ? 'mittel' : 'viel'}.${squeezed}${hint1}`);
-    };
+    const N = w0 * h0, end = (o, final) => {
+      if (no !== turn || mode === 'chart') return; const y = o.length > N ? o.subarray(0, N) : o, raw = o.length > N ? o.subarray(N) : want || o;
+      /* ohne Häkchen: das Bild wie es ist, nicht Häkelbares fehlt */
+      const r = fix.checked ? asResult(y, raw, w0, h0, round.checked) : convert(raw, w0, h0, round.checked); ready = { o: y, W: w0, H: h0, K }; if (final) tint(); show(r, w0, h0); if (!final) return;
+      const n = turns(r.g, w0, h0), f = n / w0, num1 = v => v.toLocaleString('de-DE');
+      finish(r, fix.checked && !meta.full ? `Komplett häkelbar.${r.diff ? ` ${num1(r.diff)} von ${num1(N)} Kästchen wurden dafür angepasst.` : ''}${squeezed}${hint1}` : fix.checked ? `Komplett häkelbar${r.diff ? `, ${num1(r.diff)} Kästchen angepasst` : ''}. Aufwand: ${f < .13 ? 'wenig' : f < .27 ? 'mittel' : 'viel'}, etwa ${Math.round(n)} Wechsel je ${round.checked ? 'Runde' : 'Reihe'}.${squeezed}${hint1}` : r.total ? `${num1(r.total)} Kästchen sind so nicht häkelbar und fehlen. Mit dem Häkchen oben passt die App sie an.` : 'Alle Kästchen sind wie im Bild häkelbar.');
+    }; let want = null;
     /* Pixelbild in Originalgröße: jedes Pixel ist ein Kästchen */
-    if (small && mode === 'flat' && !lv && !K && !cutM && !+light.value && !+spots.value && !round.checked && W === crop.w && H === crop.h) { const cells = sample(src, crop, W, H, 0); return worker.run({ cells, W, H, thr: autoThreshold(cropPixels(src, crop)), inv: inv.checked, spots: 0, smooth: false }, end); }
+    if (small && mode === 'flat' && !lv && !K && !cutM && !+light.value && !+spots.value && !round.checked && W === crop.w && H === crop.h) { const cells = sample(src, crop, W, H, 0), thr = autoThreshold(cropPixels(src, crop)); want = Uint8Array.from(cells, v => v < thr !== inv.checked ? 1 : 0); return worker.run({ cells, W, H, thr, inv: inv.checked, spots: 0, smooth: false }, end); }
     msg.textContent = 'Wird berechnet …';
-    const full = job(mode, W, H, K, fr, 1.1e6, lv); if (W * H < 2e4) return worker.run(full, end);
-    worker.run({ ...job(mode, W, H, K, fr, Math.min(4e5, W * H * 4), lv), quick: true }, (o, fresh) => { end(o, false); if (fresh && no === turn && d.open) worker.run(full, end); });
+    const full = { ...job(mode, W, H, K, fr, 1.1e6, lv), both: true }; if (W * H < 2e4) return worker.run(full, end);
+    worker.run({ ...job(mode, W, H, K, fr, Math.min(4e5, W * H * 4), lv), quick: true, both: true }, (o, fresh) => { end(o, false); if (fresh && no === turn && d.open) worker.run(full, end); });
   };
   /* Kleine Vorschau jedes Stils */
   const thumbs = () => {
     clearTimeout(late); late = setTimeout(() => {
-      if (!d.open || mode === 'chart') return; const s = Math.min(1, 96 / Math.max(crop.w, crop.h / asp())), a = Math.max(24, Math.round(crop.w * s)), b = odd(Math.max(25, Math.round(crop.h * s / asp()))), stamp = ++batch, todo = STYLES.map(z => z[0]).filter(v => v !== 'color' || pal);
+      if (!d.open || mode === 'chart' || !full) return; const s = Math.min(1, 96 / Math.max(crop.w, crop.h / asp())), a = Math.max(24, Math.round(crop.w * s)), b = odd(Math.max(25, Math.round(crop.h * s / asp()))), stamp = ++batch, todo = STYLES.map(z => z[0]).filter(v => v !== 'color' || pal);
       const next = () => { const v = todo.shift(); if (!v || !d.open) return; const c = kind.querySelector(`[data-v=${v}] canvas`); tiny.run(job(v, a, b, 0, null, 1.4e5, v === 'bold' ? 4 : Math.min(2, +simp.value || 1)), o => { if (stamp !== batch) return; paintBitmap(c, asResult(o, o, a, b, round.checked).g, a, b, rowInks({ ...inks(), zones: null, H: b })); next(); }); };
       next();
     }, 350);
@@ -2988,8 +2955,8 @@ function dlgImage(src, name, given) {
   const add = h('button', { class: 'primary', onclick: () => { const c = inks(), p = makeProject({ name, W, H, grid: res.g, round: round.checked && mode !== 'chart', colors: [...c.colors], zones: ink ? (c.zones || []).map(z => ({ ...z })) : [] }); keepGauge(p); all.set(p.id, p); d.close(); openProject(p); save(p); } }, 'Als neues Projekt');
   const hint = h('small', {}), CH = 'Für Häkelcharts aus dem Internet, einer PDF oder einer anderen App. Jedes Kästchen wird übernommen, nichts neu gerechnet.';
   const setMode2 = v => {
-    const was = mode; mode = v; if (v !== 'chart') style = v; for (const b of [...kind.children, chartBtn]) b.setAttribute('aria-pressed', String(b.dataset.v === v)); hint.textContent = v === 'chart' ? CH : STYLES.find(z => z[0] === v)[2];
-    for (const b of pics) b.hidden = v === 'chart'; for (const b of charts) b.hidden = v !== 'chart'; swatches.hidden = v !== 'color'; simpBox.hidden = v === 'chart' || v === 'bold';
+    const was = mode; mode = v; if (v !== 'chart') style = v; for (const b of [...kind.children, chartBtn]) b.setAttribute('aria-pressed', String(b.dataset.v === v)); hint.textContent = v === 'chart' ? CH : full ? STYLES.find(z => z[0] === v)[2] : '„Flächen“ passt für Logos, Silhouetten und klare Motive, „Foto-Details“ für Fotos.';
+    for (const b of pics) b.hidden = v === 'chart'; for (const b of charts) b.hidden = v !== 'chart'; swatches.hidden = v !== 'color'; simpBox.hidden = v === 'bold'; (v === 'chart' ? slot : more1).append(sizeBox);
     if (v === 'color' && !pal) { pal = palette(src, crop); } if (v === 'color') showPal();
     if (v === 'chart') { touched = true; if (frame !== 'none') setFrame('none'); useChart(found); }
     else if (was === 'chart') { ink = null; Object.assign(crop, autoCrop(src)); manual = false; keep.checked = true; w.i.value = W0; ratio('w'); tint(); }
@@ -2998,8 +2965,9 @@ function dlgImage(src, name, given) {
   const rasterBtn = h('button', { style: 'width:100%;margin:6px 0', onclick: () => { const c = document.createElement('canvas'); c.width = Math.round(crop.w); c.height = Math.round(crop.h); c.getContext('2d').drawImage(src.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height); const s = fromCanvas(c), f = findChart({ ...s, gray: s.raw }); if (f) { f.crop.x += crop.x; f.crop.y += crop.y; } useChart(f); update(); } }, 'Kästchen neu erkennen');
   const showPal = () => swatches.replaceChildren(...pal.map(z => h('button', { 'aria-label': `Farbe ${z.hex}, Garn ${z.a ? 'A' : 'B'}`, onclick: () => { z.a = !z.a; if (pal.every(y => y.a === z.a)) { z.a = !z.a; return toast('Mindestens eine Farbe muss zum anderen Garn gehören.', true); } pale = null; showPal(); update(); thumbs(); } }, h('i', { style: `background:${z.hex}` }), h('span', {}, 'Garn ' + (z.a ? 'A' : 'B')))));
   const pickMode = v => { touched = true; if (mode === v) return; const was = mode; setMode2(v); if (v !== 'chart' || !seeking) update(); if (was === 'chart' || v === 'color') thumbs(); };
-  const kind = h('div', { class: 'styles', role: 'group', 'aria-label': 'Stil' }, STYLES.map(([v, l]) => h('button', { 'data-v': v, 'aria-pressed': 'false', onclick: () => pickMode(v) }, h('canvas', { width: 8, height: 8 }), h('span', {}, l))));
-  const chartBtn = h('button', { 'data-v': 'chart', id: 'chartBtn', 'aria-pressed': 'false', onclick: () => pickMode(mode === 'chart' ? style : 'chart') }, 'Ist schon ein fertiges Häkelchart');
+  const bunt = !photo && !given && isColorful(src), full = !!meta.full;
+  const kind = !full ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Umwandlung' }, [['flat', 'Flächen'], ['wood', 'Foto-Details'], ...(bunt ? [['color', 'Farben trennen']] : [])].map(([v, l]) => h('button', { 'data-v': v, 'aria-pressed': 'false', style: 'flex:1;padding:0 4px', onclick: () => pickMode(v) }, l))) : h('div', { class: 'styles', role: 'group', 'aria-label': 'Stil' }, STYLES.map(([v, l]) => h('button', { 'data-v': v, 'aria-pressed': 'false', onclick: () => pickMode(v) }, h('canvas', { width: 8, height: 8 }), h('span', {}, l))));
+  const chartBtn = h('button', { 'data-v': 'chart', id: 'chartBtn', 'aria-pressed': 'false', onclick: () => pickMode('chart') }, 'Mein Bild ist schon ein fertiges Häkelchart'), backBtn = h('button', { id: 'picBtn', hidden: !!given, style: 'width:100%;margin:6px 0', onclick: () => pickMode(style) }, 'Doch ein normales Bild');
   const frameInfo = h('small', {}, 'Die App zeichnet den Rahmen maschengenau um dein Bild.');
   const setFrame = v => {
     const was = frame; frame = v; frameBtn.lastElementChild.textContent = `Rahmen: ${FRAMES.find(q => q[0] === v)[1]}`; frameBtn.firstElementChild.replaceWith(frameThumb(v));
@@ -3011,15 +2979,22 @@ function dlgImage(src, name, given) {
   const frameBtn = h('button', { id: 'frameBtn', onclick: () => dlgFrames(frame, setFrame) }, h('span', {}), h('span', {}, 'Rahmen: Ohne'));
   frameBtn.firstElementChild.replaceWith(frameThumb('none'));
   const cutBtn = h('button', { id: 'cutBtn', onclick: () => dlgCut(src, cutM, c => { cutM = c; cutBtn.textContent = c ? 'Hintergrund ändern' : 'Hintergrund entfernen'; update(); thumbs(); }) }, 'Hintergrund entfernen');
-  const cropBtn = h('button', { id: 'cropBtn', onclick: () => dlgCrop(src, crop, c => { Object.assign(crop, c); manual = true; if (pal) { pal = palette(src, crop); pale = null; showPal(); } ratio(); update(); thumbs(); }) }, 'Zuschneiden');
+  const cropBtn = h('button', { id: 'cropBtn', onclick: () => dlgCrop(src, crop, c => { Object.assign(crop, c); manual = true; if (pal) { pal = palette(src, crop); pale = null; showPal(); } ratio(); update(); thumbs(); }) }, full ? 'Zuschneiden' : 'Bild zuschneiden'); if (!full) { cropBtn.className = 'primary'; cropBtn.style.width = '100%'; }
   const simpBox = h('div', {}, h('h3', {}, 'Motiv vereinfachen: ', simpL), simp, h('small', {}, 'Mehr: ruhigere Flächen, weniger kleine Striche, schneller gehäkelt.'));
   const widths = h('div', { class: 'seg', role: 'group', 'aria-label': 'Breite wählen', style: 'margin-bottom:6px' }, [150, 200, 300, 400].map(n => h('button', { style: 'flex:1', onclick: () => { w.i.value = n; if (!keep.checked) keep.checked = true; ratio('w'); update(); } }, String(n)))), ratioBox = h('label', { class: 'check' }, keep, 'Seitenverhältnis beibehalten');
-  const lab = (i, t) => h('label', { class: 'check' }, i, t), pics = [kind, widths, ratioBox, h('div', {}, h('h3', {}, 'Rahmen'), frameBtn, h('p', { style: 'margin:6px 0 0' }, frameInfo), h('h3', {}, 'Garnfarben'), inkBox, inkRow),
-    h('details', { class: 'more' }, h('summary', {}, 'Feineinstellungen'), h('h3', {}, 'Helligkeit: ', lightL), light, h('h3', {}, 'Flecken entfernen: ', spotL), spots, lab(inv, 'Hell und Dunkel tauschen'), lab(round, 'In Runden häkeln, das Muster läuft ringsum')), h('div', {}, h('h3', {}, 'Maschenprobe'), h('div', { class: 'two' }, gs.el, gr.el), h('p', { style: 'margin:-4px 0 0' }, h('small', { id: 'aspInfo' }, 'Damit das Motiv nicht verzerrt wird. Ohne Angaben rechnet die App mit quadratischen Maschen.')))];
-  const charts = [rasterBtn, lab(fix, 'Nicht häkelbare Stellen korrigieren'), lab(mark, 'Geänderte Stellen rot markieren')];
-  const d = sheet(given ? 'Chart prüfen' : 'Vorlage aus Bild', cc, h('div', { class: 'acts', style: 'margin:0 0 8px' }, cropBtn, cutBtn), h('div', { class: 'live' }, h('small', {}, 'Vorschau, so wie gehäkelt'), pc),
-    h('h3', {}, 'Stil'), kind, h('p', { style: 'margin:6px 0' }, hint), swatches, chartBtn, charts[0], simpBox, h('h3', {}, 'Zielgröße'), pics[1], h('div', { class: 'two' }, w.el, hh.el), pics[2], pics[5], pics[3], pics[4], charts[1], charts[2], msg, h('div', { class: 'acts stick' }, add, use));
-  pics.push(cutBtn); if (given) chartBtn.hidden = true;
+  const lab = (i, t) => h('label', { class: 'check' }, i, t), slot = h('div', {}), more1 = h('div', {}), sizeBox = h('div', { class: 'two' }, w.el, hh.el);
+  const charts = [h('p', { style: 'margin:4px 0' }, h('small', {}, CH)), rasterBtn, slot, ...(given ? [] : [backBtn])], live = h('div', { class: 'live' }, h('small', {}, 'Vorschau, so wie gehäkelt'), pc), foot = h('div', { class: 'acts stick' }, add, use), title = given ? 'Chart prüfen' : 'Vorlage aus Bild';
+  const frameBox = [h('h3', {}, 'Rahmen'), frameBtn, h('p', { style: 'margin:6px 0 0' }, frameInfo)], probe = [h('h3', {}, 'Maschenprobe'), h('div', { class: 'two' }, gs.el, gr.el), h('p', { style: 'margin:-4px 0 0' }, h('small', { id: 'aspInfo' }, 'Damit das Motiv nicht verzerrt wird. Ohne Angaben rechnet die App mit quadratischen Maschen.'))], text = h('p', { style: 'margin:6px 0' }, hint);
+  let pics, d;
+  if (full) {
+    pics = [cutBtn, h('h3', {}, 'Stil'), kind, text, h('h3', {}, 'Breite in Maschen'), widths, ...frameBox,
+      h('details', { class: 'more', id: 'moreBox' }, h('summary', {}, 'Mehr Einstellungen'), simpBox, h('h3', {}, 'Genaue Größe'), more1, ratioBox, ...probe, h('h3', {}, 'Garnfarben'), inkBox, inkRow, h('h3', {}, 'Helligkeit: ', lightL), light, h('h3', {}, 'Flecken entfernen: ', spotL), spots, lab(inv, 'Hell und Dunkel tauschen'), lab(round, 'In Runden häkeln, das Muster läuft ringsum'), lab(mark, 'Geänderte Stellen rot markieren'), chartBtn)];
+    d = sheet(title, cc, h('div', { class: 'acts', style: 'margin:0 0 8px' }, cropBtn, cutBtn), live, h('label', { class: 'check big' }, fix, h('span', {}, h('b', {}, 'Häkelbar machen'), h('small', {}, 'Nicht häkelbare Stellen korrigieren'))), msg, ...charts, ...pics.slice(1, 4), swatches, ...pics.slice(4), foot);
+  } else {
+    /* Einfach wie in den ersten Versionen, alles andere stellt die App selbst passend ein */
+    pics = [...frameBox, h('h3', {}, 'Zielgröße'), more1, widths, ratioBox, ...probe, h('h3', {}, 'Umwandlung'), kind, text, lab(inv, 'Hell und Dunkel tauschen')];
+    d = sheet(title, h('small', {}, 'Dein Bild'), cc, cropBtn, live, ...charts, ...pics, swatches, lab(fix, 'Nicht häkelbare Stellen korrigieren'), msg, foot);
+  }
   w.i.addEventListener('input', () => { ratio('w'); update(); }); hh.i.addEventListener('input', () => { ratio('h'); update(); });
   for (const f of [w, hh]) f.i.addEventListener('change', () => { if (okDim(w, hh)) [w.i.value, hh.i.value] = fit(+w.i.value, +hh.i.value); });
   for (const f of [gs, gr]) f.i.addEventListener('input', () => { if (!f.i.value.trim() || val(f)) { ratio('w'); update(); } });
@@ -3028,7 +3003,7 @@ function dlgImage(src, name, given) {
   mark.addEventListener('input', () => last && show(last.r, last.W, last.H));
   d.addEventListener('close', () => { worker.stop(); tiny.stop(); seek.stop(); clearTimeout(late); });
   seek.p.then(f => { found = f; seeking = false; if (!d.open) return; if (mode === 'chart') { useChart(f); update(); } else if (f && f.sure && !touched) { setMode2('chart'); update(); toast('Häkelchart erkannt. Jedes Kästchen wird übernommen.'); } });
-  if (!given) pal = palette(src, crop); const bunt = !photo && !given && isColorful(src);
+  if (!given) pal = palette(src, crop); 
   /* Zeichnungen mit viel Schraffur starten etwas vereinfacht */
   if (!small) simp.value = photo ? 2 : given ? 0 : hatched(src, crop) ? 2 : 1;
   setMode2(given ? 'chart' : bunt ? 'color' : photo ? 'wood' : 'flat');
@@ -3059,7 +3034,8 @@ $('sel').onclick = () => { const on = pen.tool !== 'sel'; setTool(on ? 'sel' : '
 $('paste').onclick = () => { const on = pen.tool !== 'paste'; setTool(on ? 'paste' : 'x'); if (on) toast('Auf die Stelle tippen, wo die Mitte hin soll.'); };
 $('undo').onclick = $('undoTop').onclick = () => doUndo(true); $('redo').onclick = $('redoTop').onclick = () => doUndo(false);
 $('fix').onclick = dlgFix; $('warn').onclick = dlgWarn; $('size').onclick = dlgSize; $('image').onclick = startImage;
-$('colors').onclick = dlgColors; $('real').onclick = () => dlgReal();
+/* Mit Farbwechseln reicht ein einzelner Farbwähler nicht, dann öffnet sich die ganze Liste */
+['A', 'B'].forEach((k, n) => { $('col' + k).addEventListener('click', e => { if (P.zones.length) { e.preventDefault(); dlgColors(); } }); $('col' + k).addEventListener('input', e => { P.colors[n] = e.target.value; changed(); }); });
 $('retry').onclick = () => { dirty.add(P); pump(); }; $('rescue').onclick = () => dlgBackup(P, true);
 addEventListener('beforeunload', e => { if (saveErr) e.preventDefault(); });
 document.addEventListener('visibilitychange', async () => {
